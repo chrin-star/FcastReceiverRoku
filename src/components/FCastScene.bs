@@ -4,8 +4,13 @@ import "pkg:/source/utils/utils.bs"
 
 sub init()
 	m.player = m.top.findNode("videoPlayback")
-	m.player.visible = false
+	m.player.visible = true
 	m.homeUi = m.top.findNode("HomeUI")
+	m.nowPlayingUi = m.top.findNode("NowPlayingUI")
+	m.artwork = m.top.findNode("ArtworkPoster")
+	m.titleLabel = m.top.findNode("TrackTitle")
+	m.artistLabel = m.top.findNode("TrackArtist")
+	m.hintLabel = m.top.findNode("ControlHint")
 	m.busyspinner = m.top.findNode("Spinner")
 	m.busyspinner.poster.observeField("loadStatus", "showspinner")
 
@@ -49,19 +54,44 @@ sub onPayloadReceived()
 		})
 		if content = invalid then return
 
+		updateNowPlaying(payload.metadata)
 		m.player.content = content
 		m.homeUi.visible = false
+		m.nowPlayingUi.visible = true
 		m.player.visible = true
 		m.player.control = "play"
-		m.player.setFocus(true)
+		m.top.setFocus(true)
 	else if opcode = protocol.Opcode.pause then
 		m.player.control = "pause"
+		m.hintLabel.text = "PAUSADO  •  OK para continuar"
 	else if opcode = protocol.Opcode.resume then
 		m.player.control = "resume"
+		m.hintLabel.text = "← / →  Buscar 10 segundos     •     OK  Pausar"
 	else if opcode = protocol.Opcode.stop then
 		m.player.control = "stop"
+		m.nowPlayingUi.visible = false
+		m.homeUi.visible = true
 	else if opcode = protocol.Opcode.seek then
 		m.player.seek = payload.time
+	end if
+end sub
+
+sub updateNowPlaying(metadata as object)
+	m.titleLabel.text = "Reproduciendo"
+	m.artistLabel.text = "Audio enviado desde Metrolist"
+	m.artwork.uri = "pkg:/images/logo.png"
+
+	if metadata = invalid then return
+	if metadata.title <> invalid and metadata.title <> "" then
+		m.titleLabel.text = metadata.title
+	end if
+	if metadata.artist <> invalid and metadata.artist <> "" then
+		m.artistLabel.text = metadata.artist
+	end if
+	if metadata.thumbnailUrl <> invalid and metadata.thumbnailUrl <> "" then
+		m.artwork.uri = metadata.thumbnailUrl
+	else if metadata.artworkUrl <> invalid and metadata.artworkUrl <> "" then
+		m.artwork.uri = metadata.artworkUrl
 	end if
 end sub
 
@@ -72,11 +102,44 @@ sub showspinner()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-	if press and key = "back" and m.player.visible then
+	if not press then return false
+
+	if key = "back" and m.nowPlayingUi.visible then
 		m.player.control = "stop"
 		m.player.visible = false
+		m.nowPlayingUi.visible = false
 		m.homeUi.visible = true
 		m.top.setFocus(true)
+		return true
+	end if
+
+	if not m.nowPlayingUi.visible then return false
+
+	if key = "left" or key = "rewind" then
+		position = m.player.position
+		if position = invalid then position = 0
+		m.player.seek = max(0, position - 10)
+		return true
+	else if key = "right" or key = "fastforward" then
+		position = m.player.position
+		if position = invalid then position = 0
+		duration = m.player.duration
+		target = position + 10
+		if duration <> invalid and duration > 0 then target = min(target, duration)
+		m.player.seek = target
+		return true
+	else if key = "OK" or key = "play" then
+		if m.player.state = "playing" then
+			m.player.control = "pause"
+			m.hintLabel.text = "PAUSADO  •  OK para continuar"
+		else
+			m.player.control = "resume"
+			m.hintLabel.text = "← / →  Buscar 10 segundos     •     OK  Pausar"
+		end if
+		return true
+	else if key = "pause" then
+		m.player.control = "pause"
+		m.hintLabel.text = "PAUSADO  •  OK para continuar"
 		return true
 	end if
 	return false
