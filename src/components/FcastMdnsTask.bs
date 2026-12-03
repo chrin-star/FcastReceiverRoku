@@ -1,0 +1,149 @@
+sub init()
+	m.top.functionName = "announceFcast"
+end sub
+
+sub announceFcast()
+	ip = m.top.ip
+	if ip = invalid or ip = "" then
+		print "FCast mDNS: no local IP; announcement skipped."
+		return
+	end if
+
+	udp = CreateObject("roDatagramSocket")
+	if udp = invalid then
+		print "FCast mDNS: could not create UDP socket."
+		return
+	end if
+
+	udp.SetReuseAddr(true)
+	localAddress = CreateObject("roSocketAddress")
+	localAddress.SetAddress("0.0.0.0:5353")
+	if not udp.SetAddress(localAddress) then
+		print "FCast mDNS: could not bind UDP port 5353."
+		return
+	end if
+
+	targetAddress = CreateObject("roSocketAddress")
+	targetAddress.SetAddress("224.0.0.251:5353")
+	udp.SetSendToAddress(targetAddress)
+	udp.SetTTL(255)
+
+	deviceName = "FCast Roku Receiver"
+	hostLabels = ["fcast-roku", "local"]
+	instanceLabels = ["FCast-Roku", "_fcast", "_tcp", "local"]
+
+	packet = buildAnnouncement(ip, deviceName, hostLabels, instanceLabels)
+	if packet = invalid then return
+
+	port = CreateObject("roMessagePort")
+	udp.SetMessagePort(port)
+
+	print "FCast mDNS: announcing _fcast._tcp on UDP 5353."
+	while true
+		sent = udp.Send(packet, 0, packet.Count())
+		if sent <= 0 then
+			print "FCast mDNS: announcement send failed."
+		end if
+		wait(30000, port)
+	end while
+end sub
+
+function buildAnnouncement(ip as string, deviceName as string, hostLabels as object, instanceLabels as object) as object
+	packet = CreateObject("roByteArray")
+
+	' DNS response header: authoritative response, four answer records.
+	appendU16(packet, 0)
+	appendU16(packet, &H8400)
+	appendU16(packet, 0)
+	appendU16(packet, 4)
+	appendU16(packet, 0)
+	appendU16(packet, 0)
+
+	' PTR: _fcast._tcp.local -> FCast-Roku._fcast._tcp.local
+	appendName(packet, ["_fcast", "_tcp", "local"])
+	appendU16(packet, 12)
+	appendU16(packet, 1)
+	appendU32(packet, 120)
+	ptrData = CreateObject("roByteArray")
+	appendName(ptrData, instanceLabels)
+	appendU16(packet, ptrData.Count())
+	appendBytes(packet, ptrData)
+
+	' SRV: receiver instance -> fcast-roku.local:46899
+	appendName(packet, instanceLabels)
+	appendU16(packet, 33)
+	appendU16(packet, &H8001)
+	appendU32(packet, 120)
+	srvData = CreateObject("roByteArray")
+	appendU16(srvData, 0)
+	appendU16(srvData, 0)
+	appendU16(srvData, 46899)
+	appendName(srvData, hostLabels)
+	appendU16(packet, srvData.Count())
+	appendBytes(packet, srvData)
+
+	' TXT: protocol version and friendly name used by Metrolist's discovery UI.
+	appendName(packet, instanceLabels)
+	appendU16(packet, 16)
+	appendU16(packet, &H8001)
+	appendU32(packet, 120)
+	txtData = CreateObject("roByteArray")
+	appendTxtString(txtData, "v=3")
+	appendTxtString(txtData, "fn=" + deviceName)
+	appendU16(packet, txtData.Count())
+	appendBytes(packet, txtData)
+
+	' A: local IPv4 address.
+	appendName(packet, hostLabels)
+	appendU16(packet, 1)
+	appendU16(packet, &H8001)
+	appendU32(packet, 120)
+	ipParts = ip.Tokenize(".")
+	if ipParts.Count() <> 4 then return invalid
+	appendU16(packet, 4)
+	for each part in ipParts
+		appendByte(packet, StrToI(part))
+	end for
+
+	return packet
+end function
+
+sub appendTxtString(buffer as object, value as string)
+	appendByte(buffer, Len(value))
+	temp = CreateObject("roByteArray")
+	temp.FromAsciiString(value)
+	appendBytes(buffer, temp)
+end sub
+
+sub appendName(buffer as object, labels as object)
+	for each label in labels
+		appendByte(buffer, Len(label))
+		temp = CreateObject("roByteArray")
+		temp.FromAsciiString(label)
+		appendBytes(buffer, temp)
+	end for
+	appendByte(buffer, 0)
+end sub
+
+sub appendU16(buffer as object, value as integer)
+	appendByte(buffer, (value >> 8) and &HFF)
+	appendByte(buffer, value and &HFF)
+end sub
+
+sub appendU32(buffer as object, value as integer)
+	appendByte(buffer, (value >> 24) and &HFF)
+	appendByte(buffer, (value >> 16) and &HFF)
+	appendByte(buffer, (value >> 8) and &HFF)
+	appendByte(buffer, value and &HFF)
+end sub
+
+sub appendByte(buffer as object, value as integer)
+	index = buffer.Count()
+	buffer[index] = value and &HFF
+end sub
+
+sub appendBytes(buffer as object, source as object)
+	for each value in source
+		appendByte(buffer, value)
+	end for
+end sub
