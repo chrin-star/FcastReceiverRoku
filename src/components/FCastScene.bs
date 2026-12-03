@@ -21,6 +21,10 @@ sub init()
 	m.tcpTask.port = 46899
 	m.tcpTask.observeField("payload", "onPayloadReceived")
 	m.tcpTask.control = "RUN"
+
+	m.mdnsTask = CreateObject("roSGNode", "FcastMdnsTask")
+	m.mdnsTask.ip = ipData.value
+	m.mdnsTask.control = "RUN"
 	m.top.setFocus(true)
 end sub
 
