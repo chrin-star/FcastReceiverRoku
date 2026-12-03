@@ -18,125 +18,97 @@ class Connection
 end class
 
 sub listenToTcp()
-	' Create the TCP socket
 	tcp = CreateObject("roStreamSocket")
 	if tcp = invalid then
 		print "ERROR: Failed to create socket."
 		return
 	end if
 
-	' Map of ID -> { socket: roStreamSocket, buffer: roByteArray }
-	connections = {} 
-
-	' Create a message port to receive socket events
+	connections = {}
 	port = CreateObject("roMessagePort")
 	tcp.setMessagePort(port)
-
-	' NEW: Observe the sendPacket field on the SAME port
-	' This tells Roku: "When sendPacket changes, put a message in 'port'"
 	m.top.observeFieldScoped("sendPacket", port)
 
-	' Setup the receiving address and bind to the specified port
 	addr = CreateObject("roSocketAddress")
 	addr.setAddress("0.0.0.0")
 	addr.setPort(m.top.port)
-
 	if not tcp.setAddress(addr) then
 		print "ERROR: Could not set address."
 		return
 	end if
-
-	if not tcp.eOK()
+	if not tcp.eOK() then
 		print "Error creating listen socket"
-		stop
+		return
 	end if
 
-	' Start listening (the '5' is the max backlog of connections)
 	tcp.notifyReadable(true)
 	tcp.listen(5)
 	#if logging
 	print `TCP Listener started on port: ${m.top.port}`
 	#end if
+
 	while true
-		' Wait for an event (connection request or data)
 		msg = wait(0, port)
 		msgType = type(msg)
 
-		if msgType = "roSocketEvent"
+		if msgType = "roSocketEvent" then
 			socketID = msg.GetSocketID()
 			socketIdStr = socketID.ToStr()
 
-			' If the event is on our main listener, accept the connection
-			if socketID = tcp.getID() and tcp.isReadable()
+			if socketID = tcp.getID() and tcp.isReadable() then
 				newConn = tcp.accept()
-				if newConn <> invalid
-					#if logging
-					print "--- New Connection Established ---"
-					#end if
+				if newConn <> invalid then
 					newConn.setMessagePort(port)
 					newConn.notifyReadable(true)
 					connections[newConn.getID().ToStr()] = Connection(newConn, CreateObject("roByteArray"))
-
 					versionPacket = new protocol.FCastMessage(protocol.Opcode.version, protocol.v2.VersionMessage())
-
-					sendOne(newconn, versionPacket)
+					sendOne(newConn, versionPacket)
 				end if
-			else if connections.DoesExist(socketIdStr)
-				' Activity on an open connection
+			else if connections.DoesExist(socketIdStr) then
 				state = connections[socketIdStr]
 				conn = state.socket
+				closed = false
 
-				closed = False
-				if conn.isReadable()
+				if conn.isReadable() then
 					tempBuf = CreateObject("roByteArray")
-					tempBuf[2048] = 0 ' Pre-allocate
+					tempBuf[2048] = 0
 					receivedByteCount = conn.receive(tempBuf, 0, 2048)
-					if receivedByteCount > 0
-						
-						' tempBuf.resize(receivedByteCount)
-						' actualData = tempBuf.Slice(0, receivedByteCount)
+
+					if receivedByteCount > 0 then
 						state.buffer.append(tempBuf.Slice(0, receivedByteCount))
 
-						#if debug
-							print `received packet: ${tempBuf.Slice(5, receivedByteCount).ToAsciiString()}`
-							print `full nonnull buffer contents: ${state.buffer.Slice(5).ToAsciiString()}`
-						#end if
-						
-						' IMPORTANT: Loop to decode ALL packets currently in the buffer
-						while state.buffer.count() > 0
+						' Decode from the complete accumulated buffer, not just this TCP read.
+						while state.buffer.count() >= protocol.headerLength
+							packet = protocol.DecodeBytes(state.buffer)
+							if packet = invalid then exit while
 
-							fcastPacket = protocol.DecodeBytes(state.buffer.Slice(0, receivedByteCount))
-							if fcastPacket <> invalid then
-								m.top.payload = fcastPacket
-								
-								consumed = fcastPacket.byteLength()
-								state.buffer = state.buffer.Slice(consumed, state.buffer.count() - consumed)
-							else
-								' Incomplete packet, wait for more data
-								exit while
-							end if
+							m.top.payload = packet
+							consumed = packet.consumedByteLength()
+							if consumed <= 0 or consumed > state.buffer.count() then exit while
+							state.buffer = state.buffer.Slice(consumed, state.buffer.count())
 						end while
-					else if receivedByteCount = 0 ' client closed
-						closed = True
+					else if receivedByteCount = 0 then
+						closed = true
 					end if
 				end if
-				if closed or not conn.eOK()
+
+				if closed or not conn.eOK() then
 					#if logging
-						print `closing connection ${socketID}`
+					print `closing connection ${socketID}`
 					#end if
 					conn.close()
 					connections.delete(socketIdStr)
 				end if
 			end if
-		else if msgType = "roSGNodeEvent"
-			if msg.getField() = "sendPacket"
+
+		else if msgType = "roSGNodeEvent" then
+			if msg.getField() = "sendPacket" then
 				packetInfo = msg.getData()
-				if packetInfo <> invalid
-					
+				if packetInfo <> invalid then
 					opcode = packetInfo.opcode
 					state = packetInfo.state as protocol.v2.PlaybackState
 					if opcode = protocol.Opcode.playbackUpdate then
-						packet = protocol.FCastMessage(
+						packet = new protocol.FCastMessage(
 							protocol.Opcode.playbackUpdate,
 							protocol.v2.PlaybackUpdateMessage(
 								packetInfo.position,
@@ -146,9 +118,7 @@ sub listenToTcp()
 								packetInfo.speed
 							)
 						)
-						print "Sending update packet"
-						' Call sendAll with your LOCAL connections map
-						sendAll(connections, packet)	
+						sendAll(connections, packet)
 					end if
 				end if
 			end if
@@ -156,39 +126,24 @@ sub listenToTcp()
 	end while
 end sub
 
-' send to a single socket (such as when replying). Creates a new buffer
 sub sendOne(socket as roStreamSocket, message as protocol.FCastMessage)
 	sendbuffer = CreateObject("roByteArray")
-	sendbuffer[message.byteLength()+1] = 0
-
+	sendbuffer[message.byteLength() + 1] = 0
 	message.toBytes(sendbuffer, message.byteLength())
-	#if debug
-		print `Sending packet (${message.opcode}): ${sendbuffer.Slice(protocol.headerLength).ToAsciiString()}`
-	#end if
-
 	socket.send(sendbuffer, 0, message.byteLength())
 end sub
 
-' Function to send the same message to all current connections. Creates a new buffer and reuses it for each message
 sub sendAll(connections as object, message as protocol.FCastMessage)
-	if message = invalid or connections = invalid then
-		return
-	end if
+	if message = invalid or connections = invalid then return
 
 	sendbuffer = CreateObject("roByteArray")
 	sendbuffer[message.byteLength() + 1] = 0
-
 	message.toBytes(sendbuffer, message.byteLength())
 
-	#if debug
-		print `Sending packet to all (${message.opcode}): ${sendbuffer.Slice(protocol.headerLength).ToAsciiString()}`
-	#end if
-	
 	for each key in connections
 		thisConnection = connections[key]
-		if thisConnection <> invalid and thisConnection.socket <> invalid
+		if thisConnection <> invalid and thisConnection.socket <> invalid then
 			thisConnection.socket.send(sendbuffer, 0, message.byteLength())
 		end if
 	end for
-
 end sub
