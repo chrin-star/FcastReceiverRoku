@@ -4,6 +4,8 @@ import "pkg:/source/utils/utils.bs"
 
 sub init()
 	m.player = m.top.findNode("videoPlayback")
+	m.dateTracker = CreateObject("roDateTime")
+	m.currentMediaUrl = invalid
 	m.player.visible = true
 	m.homeUi = m.top.findNode("HomeUI")
 	m.nowPlayingUi = m.top.findNode("NowPlayingUI")
@@ -42,6 +44,7 @@ sub onPayloadReceived()
 
 	if opcode = protocol.Opcode.play then
 		if payload = invalid then return
+		m.currentMediaUrl = payload.url
 		mime = payload.container
 		playTime = payload.starttime
 		if playTime = invalid then playTime = payload.time
@@ -122,13 +125,32 @@ function onKeyEvent(key as string, press as boolean) as boolean
 		if target < 0 then target = 0
 		m.player.seek = target
 		return true
-	else if key = "right" or key = "fastforward" then
+	else if key = "right" then
 		position = m.player.position
 		if position = invalid then position = 0
 		duration = m.player.duration
 		target = position + 10
 		if duration <> invalid and duration > 0 and target > duration then target = duration
 		m.player.seek = target
+		return true
+	else if key = "fastforward" then
+		' Metrolist subscribes to FCast v3 MediaItemEnd and advances its active queue.
+		if m.currentMediaUrl <> invalid then
+			m.tcpTask.sendPacket = {
+				opcode: protocol.Opcode.event,
+				payload: {
+					generationTime: utils.getUnixTimestampMs(m.dateTracker),
+					event: {
+						type: 1,
+						item: { url: m.currentMediaUrl }
+					}
+				}
+			}
+		end if
+		return true
+	else if key = "rewind" then
+		' Metrolist does not subscribe to a previous-track remote event; restart this track.
+		m.player.seek = 0
 		return true
 	else if key = "OK" or key = "play" then
 		if m.player.state = "playing" then
