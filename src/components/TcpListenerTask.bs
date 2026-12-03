@@ -119,6 +119,9 @@ sub listenToTcp()
 							)
 						)
 						sendAll(connections, packet)
+					else if opcode = protocol.Opcode.event then
+						packet = new protocol.FCastMessage(protocol.Opcode.event, packetInfo.payload)
+						sendAll(connections, packet)
 					end if
 				end if
 			end if
