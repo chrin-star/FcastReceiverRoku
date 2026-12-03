@@ -1,12 +1,12 @@
 name: CI
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "fix/**" ]
   pull_request:
     branches: [ main ]
 
 jobs:
-  validate:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -15,12 +15,21 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: "20"
+          cache: "npm"
 
       - name: Install dependencies
         run: npm install
 
-      - name: BrighterScript Lint/Syntax Check
-        # This runs the bsc compiler based on your bsconfig.json
-        run: npx bsc --copyToStaging false
+      - name: Install Roku package dependencies
+        run: npx ropm install
+
+      - name: Compile Roku channel
+        run: npm run build
+
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: FCast-Roku-Channel
+          path: dist/FCast-Channel.zip
+          if-no-files-found: error
