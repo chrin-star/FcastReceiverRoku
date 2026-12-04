@@ -25,40 +25,35 @@ namespace protocol
 	end enum
 
 	class FCastMessage
-
 		sub new(opcode as protocol.Opcode, payload as object)
 			m.opcode = opcode
-			m.payload = payload <> invalid ? protocol.CleanPayload(payload): invalid
+			m.payload = payload <> invalid ? protocol.CleanPayload(payload) : invalid
+			m.wireByteLength = 0
 		end sub
-		
+
 		opcode as protocol.Opcode
 		payload as object
+		wireByteLength as integer
 
 		sub toBytes(buffer as object, bufferSize as integer)
 			payloadData = invalid
-
 			payloadBuffer = CreateObject("roByteArray")
 			payloadBuffer[2048] = 0
 
 			if m.payload <> invalid then
-				payloadDataArray = protocol.CleanPayload(m.payload)
-
-				' if m.payload <> invalid then
-				payloadData = FormatJson(payloadDataArray)
-				' end if
+				payloadData = FormatJson(protocol.CleanPayload(m.payload))
 				payloadBuffer.FromAsciiString(payloadData)
 			end if
 
-			packetLength = 1 ' default, for just the opcode
-
+			packetLength = 1
 			if payloadData <> invalid then
 				packetLength = packetLength + Len(payloadData)
-				for x = 0 to packetLength - 1 - 1
+				for x = 0 to Len(payloadData) - 1
 					buffer[headerLength + x] = payloadBuffer[x]
 				end for
-				buffer[headerLength + packetLength - 1] = 0
 			end if
-			buffer[0] = (packetLength and &HFF)
+
+			buffer[0] = packetLength and &HFF
 			buffer[1] = (packetLength >> 8) and &HFF
 			buffer[2] = (packetLength >> 16) and &HFF
 			buffer[3] = (packetLength >> 24) and &HFF
@@ -66,24 +61,23 @@ namespace protocol
 		end sub
 
 		sub contentLength() as integer
-			return  Len(FormatJson(CleanPayload(m.payload)))
+			if m.payload = invalid then return 0
+			return Len(FormatJson(protocol.CleanPayload(m.payload)))
 		end sub
 
 		sub byteLength() as integer
-			return headerLength + Len(FormatJson(CleanPayload(m.payload)))
+			return headerLength + m.contentLength()
+		end sub
+
+		sub consumedByteLength() as integer
+			if m.wireByteLength > 0 then return m.wireByteLength
+			return m.byteLength()
 		end sub
 	end class
 
 	function CleanPayload(incomingPayload as object) as object
 		payloadDataArray = {}
-
-
-		' BrightScript returns keys lowercased when looking them up/iterating
-		' because BrightScript associative arrays are case-insensitive for access but case-preserving for storage, this effectively lowercases all the keys
-		keymap = {
-			"generationtime": "generationTime"
-		}
-		' copy payload array from object without copying methods from that object
+		keymap = { "generationtime": "generationTime" }
 		if incomingPayload <> invalid then
 			for each key in incomingPayload
 				if type(incomingPayload[key]) <> "roFunction" then
@@ -101,30 +95,26 @@ namespace protocol
 	function DecodeBytes(bytes as object) as protocol.FCastMessage
 		if bytes = invalid or bytes.count() < headerLength then return invalid
 
-		' 1. Extract Length (First 4 bytes, Little Endian)
-		' Index 0 is the lowest value, Index 3 is the highest value
-		' Formula: byte0 + (byte1 << 8) + (byte2 << 16) + (byte3 << 24)
 		packetLength = bytes[0] + (bytes[1] << 8) + (bytes[2] << 16) + (bytes[3] << 24)
-		' opcode is the 5th byte
-		opcode = bytes[4] as Opcode
-		#if debug
-		print `Detected Packet Length: ${packetLength} Opcode: ${opcode}`
-		#end if
-		' 2. Validation
-		actualDataSize = bytes.count() - headerLength
+		if packetLength < 1 or packetLength > 1048576 then
+			print "ERROR: Invalid FCast packet length: " + packetLength.ToStr()
+			return invalid
+		end if
 
+		totalPacketLength = 4 + packetLength
+		if bytes.count() < totalPacketLength then return invalid
+
+		opcode = bytes[4] as protocol.Opcode
+		payloadLength = packetLength - 1
 		data = invalid
 
-		if actualDataSize < packetLength - 1 then
-			print "ERROR: Incomplete packet."
-			#if debug
-			print `Need ${packetLength} but got ${actualDataSize}`
-			#end if
-			return invalid
-		else if actualDataSize > 0 then
-			slice = bytes.Slice(headerLength, headerLength + packetLength)
-			asciislice = slice.ToAsciiString()
-			data = ParseJson(asciislice)
+		if payloadLength > 0 then
+			payloadSlice = bytes.Slice(headerLength, totalPacketLength)
+			data = ParseJson(payloadSlice.ToAsciiString())
+			if data = invalid then
+				print "ERROR: Invalid JSON in FCast packet."
+				return invalid
+			end if
 		end if
 
 		if opcode = Opcode.play then
@@ -141,11 +131,11 @@ namespace protocol
 			data = data as PlaybackErrorMessage
 		else if opcode = Opcode.setSpeed then
 			data = data as SetSpeedMessage
-		else if opcode = Opcode.setSpeed then
-			data = data as SetSpeedMessage
 		end if
 
-		return new protocol.FCastMessage(opcode, data)
+		message = new protocol.FCastMessage(opcode, data)
+		message.wireByteLength = totalPacketLength
+		return message
 	end function
 
 end namespace

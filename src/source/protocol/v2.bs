@@ -15,7 +15,8 @@ namespace protocol.v2
 		optional starttime as integer' The time to start playing in seconds
 		optional speed as float 'The factor to multiply playback speed by (defaults to 1.0)
 		optional headers as object 'HTTP request headers to add to the play request Map<string, string>
-		
+		optional metadata as object 'FCast v3 media metadata (title, thumbnailUrl, etc.)
+
 		sub new(container as string, url as string, content as string, starttime as integer, speed as float, headers as object)
 			super(container, url, content, starttime)
 			m.speed = speed
@@ -40,7 +41,6 @@ namespace protocol.v2
 	end class
 
 	class VolumeUpdateMessage extends protocol.v1.VolumeUpdateMessage
-		volume as float 'The current volume (0-1)
 		generationTime as integer 'The time the packet was generated (unix time milliseconds)
 		
 		sub new(volume as float, generationTime as integer)
@@ -69,7 +69,7 @@ namespace protocol.v2
 		version as integer
 
 		sub new()
-			m.version = 2
+			m.version = 3
 		end sub
 	end class
 

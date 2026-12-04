@@ -3,12 +3,16 @@ import "pkg:/source/protocol/util.bs"
 import "pkg:/source/utils/utils.bs"
 
 sub init()
-
 	m.player = m.top.findNode("videoPlayback")
-	m.player.visible = false
-
+	m.dateTracker = CreateObject("roDateTime")
+	m.currentMediaUrl = invalid
+	m.player.visible = true
 	m.homeUi = m.top.findNode("HomeUI")
-
+	m.nowPlayingUi = m.top.findNode("NowPlayingUI")
+	m.artwork = m.top.findNode("ArtworkPoster")
+	m.titleLabel = m.top.findNode("TrackTitle")
+	m.artistLabel = m.top.findNode("TrackArtist")
+	m.hintLabel = m.top.findNode("ControlHint")
 	m.busyspinner = m.top.findNode("Spinner")
 	m.busyspinner.poster.observeField("loadStatus", "showspinner")
 
@@ -17,179 +21,201 @@ sub init()
 	ipData = util.GetFirstLocalIPAddress()
 	ipAddress.text = ipData.value
 	networkInterface.text = ipData.key
-	qrcode = m.top.findNode("QRCode")
-	tcpPortNumber = 46899
-	qrcode.text = CreateFcastUrl("FCast Roku Receiver", ipData.value, tcpPortNumber)
+	m.top.findNode("QRCode").text = CreateFcastUrl("FCast Roku Receiver", ipData.value, 46899)
 
-
-	' 1. Find your UI elements if you need to update them later
-	' m.statusLabel = m.top.findNode("StatusLabel")
-
-	' 2. Create the Task node
 	m.tcpTask = CreateObject("roSGNode", "TcpListenerTask")
 	m.global.addFields({ tcpTask: m.tcpTask })
-
-	' 3. Set the port (optional, as it has a default in the XML)
-	m.tcpTask.port = tcpPortNumber
-
-	' 4. Observe fields if you want the Task to send data back to the UI
+	m.tcpTask.port = 46899
 	m.tcpTask.observeField("payload", "onPayloadReceived")
-
-	' 5. Start the thread
 	m.tcpTask.control = "RUN"
-	#if logging
-	print "TCP Task Thread Started..."
-	#end if
 
+	m.mdnsTask = CreateObject("roSGNode", "FcastMdnsTask")
+	m.mdnsTask.ip = ipData.value
+	m.mdnsTask.control = "RUN"
 	m.top.setFocus(true)
 end sub
 
 sub onPayloadReceived()
 	commanddata = m.tcpTask.payload
-	if commanddata <> invalid
-		opcode = commanddata.opcode
-		payload = commanddata.payload
+	if commanddata = invalid then return
 
-		if opcode = protocol.Opcode.play
-			# if logging
-			print "Play request for: "; payload.url
-			# end if
-			m.player.visible = true
-			m.homeUi.visible = false
+	opcode = commanddata.opcode
+	payload = commanddata.payload
 
-			' videoPlayer = m.top.findNode("videoElement")
-			' Set content and start playback
-			m.player.content = buildContentNodeForVideo({
-				url: payload.url,
-				mime: payload.container,
-				time: payload.time,
-				content: payload.content ' dash manfest content if present
-			})
-			m.player.visible = true
-			m.player.control = VideoControl.play
-			m.player.setFocus(true)
-		else if opcode = protocol.Opcode.pause
-			m.player.control = VideoControl.pause
-		else if opcode = protocol.Opcode.resume
-			m.player.control = VideoControl.resume
-		else if opcode = protocol.Opcode.stop
-			m.player.control = VideoControl.stop
-		else if opcode = protocol.Opcode.seek
-			m.player.seek = payload.time
-		end if
+	if opcode = protocol.Opcode.play then
+		if payload = invalid then return
+		m.currentMediaUrl = payload.url
+		mime = payload.container
+		playTime = payload.starttime
+		if playTime = invalid then playTime = payload.time
+
+		content = buildContentNodeForVideo({
+			url: payload.url,
+			mime: mime,
+			time: playTime,
+			headers: payload.headers
+		})
+		if content = invalid then return
+
+		updateNowPlaying(payload.metadata)
+		m.player.content = content
+		m.homeUi.visible = false
+		m.nowPlayingUi.visible = true
+		m.player.visible = true
+		m.player.control = "play"
+		m.top.setFocus(true)
+	else if opcode = protocol.Opcode.pause then
+		m.player.control = "pause"
+		m.hintLabel.text = "PAUSADO  •  OK para continuar"
+	else if opcode = protocol.Opcode.resume then
+		m.player.control = "resume"
+		m.hintLabel.text = "← / →  Buscar 10 segundos     •     OK  Pausar"
+	else if opcode = protocol.Opcode.stop then
+		m.player.control = "stop"
+		m.nowPlayingUi.visible = false
+		m.homeUi.visible = true
+	else if opcode = protocol.Opcode.seek then
+		m.player.seek = payload.time
+	end if
+end sub
+
+sub updateNowPlaying(metadata as object)
+	m.titleLabel.text = "Reproduciendo"
+	m.artistLabel.text = "Audio enviado desde Metrolist"
+	m.artwork.uri = "pkg:/images/logo.png"
+
+	if metadata = invalid then return
+	if metadata.title <> invalid and metadata.title <> "" then
+		m.titleLabel.text = metadata.title
+	end if
+	if metadata.artist <> invalid and metadata.artist <> "" then
+		m.artistLabel.text = metadata.artist
+	end if
+	if metadata.thumbnailUrl <> invalid and metadata.thumbnailUrl <> "" then
+		m.artwork.uri = metadata.thumbnailUrl
+	else if metadata.artworkUrl <> invalid and metadata.artworkUrl <> "" then
+		m.artwork.uri = metadata.artworkUrl
 	end if
 end sub
 
 sub showspinner()
-	if(m.busyspinner.poster.loadStatus = "ready")
+	if m.busyspinner.poster.loadStatus = "ready" then
 		m.busyspinner.visible = true
 	end if
 end sub
 
-' sub onVisibleChange()
-' 	if m.top.visible = true
-' 		m.tcpTask.control = "RUN"
-' 	else
-' 		m.tcpTask.control = "STOP"
-' 	end if
-' end sub
-
 function onKeyEvent(key as string, press as boolean) as boolean
-	#if logging
-		print "in FCastScene onKeyEvent ";key;" "; press
-	#end if
+	if not press then return false
 
-	videoPlayer = m.player
-
-	if press
-	    if key = "back"
-	        if videoPlayer.visible = true then
-	            videoPlayer.control = VideoControl.stop
-	            videoPlayer.visible = false
-				m.homeUi.visible = true
-	            m.top.setFocus(true)
-	            return true ' We handled the event
-	        end if
-	    end if
+	if key = "back" and m.nowPlayingUi.visible then
+		m.player.control = "stop"
+		m.player.visible = false
+		m.nowPlayingUi.visible = false
+		m.homeUi.visible = true
+		m.top.setFocus(true)
+		return true
 	end if
+
+	if not m.nowPlayingUi.visible then return false
+
+	if key = "left" then
+		' Flecha izquierda: volver al inicio de la canción actual.
+		m.player.seek = 0
+		return true
+	else if key = "right" then
+		' Flecha derecha: pedir a Metrolist que avance a la siguiente canción.
+		if m.currentMediaUrl <> invalid then
+			m.tcpTask.sendPacket = {
+				opcode: protocol.Opcode.event,
+				payload: {
+					generationTime: utils.getUnixTimestampMs(m.dateTracker),
+					event: {
+						type: 1,
+						item: { url: m.currentMediaUrl }
+					}
+				}
+			}
+		end if
+		return true
+	else if key = "rewind" or key = "fastforward" then
+		' Los botones dedicados de búsqueda conservan el salto de 10 segundos.
+		position = m.player.position
+		if position = invalid then position = 0
+		if key = "rewind" then
+			target = position - 10
+			if target < 0 then target = 0
+		else
+			target = position + 10
+			duration = m.player.duration
+			if duration <> invalid and duration > 0 and target > duration then target = duration
+		end if
+		m.player.seek = target
+		return true
+	else if key = "OK" or key = "play" then
+		if m.player.state = "playing" then
+			m.player.control = "pause"
+			m.hintLabel.text = "PAUSADO  •  OK para continuar"
+		else
+			m.player.control = "resume"
+			m.hintLabel.text = "← Anterior     •     → Siguiente     •     OK Pausar"
+		end if
+		return true
+	else if key = "pause" then
+		m.player.control = "pause"
+		m.hintLabel.text = "PAUSADO  •  OK para continuar"
+		return true
+	end if
+	return false
 end function
 
-
-
-
-' Maps the mimetype from standard MIME strings to the strings roku expects
 function mapMimeType(mime as string) as string
+	if mime = invalid then return invalid
 	normalizedMime = LCase(mime)
-	' see StreamFormat section of https://developer.roku.com/en-ca/docs/developer-program/getting-started/architecture/content-metadata.md#example-of-configuring-a-dash-stream-with-widevine-drm
-
-	' application/octet-stream can be for .mov, .mkv, .hls
 	mimeMap = {
 		"video/mp4": "mp4"
-		"video/x-m4v": "mp4"' (mp4 will also accept .m4v files)
-		"video/quicktime": "mp4" '.mov  (mp4 will also accept .mov files)
-		"video/x-quicktime": "mp4" '.mov  (mp4 will also accept .mov files)
-
+		"video/x-m4v": "mp4"
+		"video/quicktime": "mp4"
+		"video/x-quicktime": "mp4"
 		"application/x-mpegurl": "hls"
-
+		"application/vnd.apple.mpegurl": "hls"
 		"application/dash+xml": "dash"
-
 		"video/x-matroska": "mkv"
 		"audio/x-matroska": "mkv"
 		"audio/matroska": "mkv"
 		"video/matroska": "mkv"
 		"application/x-matroska": "mkv"
-
 		"audio/mpeg": "mp3"
-
-		' Claude suggestions for mimetype mappings
-		"video/webm": "mkv" ' Roku plays WebM via its mkv parser
-		"audio/webm": "mkv"
-		"application/vnd.apple.mpegurl": "hls" ' alternate HLS MIME used by some senders
-		"video/mp2t": "hls" ' MPEG-TS, often used with HLS
-		"audio/mp4": "mp4" ' audio-only mp4 streams
+		"audio/mp3": "mp3"
+		"video/webm": "webm"
+		"audio/webm": "webm"
+		"video/mp2t": "hls"
+		"audio/mp4": "mp4"
 		"audio/x-m4a": "mp4"
-		"audio/aac": "mp4" ' AAC in mp4 container
-
-		' these seem too likely to not be supported
-		' "image/mov": "mp4" '.mov  (mp4 will also accept .mov files)
-		' "image/x-quicktime": "mp4" '.mov  (mp4 will also accept .mov files)
-		' "video/matroska-3d": "mkv"
+		"audio/aac": "mp4"
 	}
-	convertedType = mimeMap[normalizedMime]
-	if convertedType <> invalid then
-		return convertedType
-	else
-		print "WARNING: mapMimeType - unmapped MIME type: " + mime
-		return invalid
-	end if
+	if mimeMap.DoesExist(normalizedMime) then return mimeMap[normalizedMime]
+	print "WARNING: Unsupported FCast MIME type: " + mime
+	return invalid
 end function
 
-
-' Create a content node suitable for passing into a video element
-sub buildContentNodeForVideo(castContent as object) as object
-	' Create the content node required by the Video player
-	videoContent = CreateObject("roSGNode", "ContentNode")
-	mimetype = mapMimeType(castContent.mime)
-	if mimetype = "" then
-		print "Invalid Mime type provided: " + castContent.mime + " Could not map to a roku streamformat"
+function buildContentNodeForVideo(castContent as object) as object
+	if castContent = invalid then return invalid
+	streamFormat = mapMimeType(castContent.mime)
+	if streamFormat = invalid then
+		print "Unsupported MIME type: " + castContent.mime
 		return invalid
 	end if
 
+	videoContent = CreateObject("roSGNode", "ContentNode")
 	if castContent.url <> invalid then
 		videoContent.url = castContent.url
 	else
-		#if debug
-			print "cast content provided an invalid URL field"
-			print castContent
-		#end if
+		print "FCast play request did not include a URL."
+		return invalid
 	end if
 
-
-	videoContent.StreamFormat = mimetype
-
-	' tell the content to start at a particular time due to race conditions with seeking and starting playback that could cause the seek to be ignored if the player isnt yet ready.
-	if castContent.time <> invalid then
-		videoContent.PlayStart = castContent.time
-	endif
+	videoContent.streamFormat = streamFormat
+	if castContent.time <> invalid then videoContent.playStart = castContent.time
+	if castContent.headers <> invalid then videoContent.httpHeaders = castContent.headers
 	return videoContent
-end sub
+end function
