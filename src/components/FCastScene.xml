@@ -107,16 +107,19 @@
             <Rectangle translation="[82,50]" width="1116" height="620" color="#102D4E" />
             <Label id="LyricsTrackTitle" text="Letras" translation="[132,86]" width="1016" height="48" font="font:LargeBoldSystemFont" color="#FFFFFF" />
             <Label id="LyricsTrackArtist" text="" translation="[134,137]" width="1012" height="30" font="font:MediumSystemFont" color="#9FC0DD" />
-            <ScrollableText
+            <Label
                 id="LyricsText"
+                text=""
                 translation="[132,190]"
                 width="1016"
                 height="405"
                 font="font:MediumSystemFont"
                 color="#F0F6FC"
+                wrap="true"
                 vertAlign="top"
                 horizAlign="left"
             />
+
             <Label
                 text="BACK  Cerrar letras"
                 translation="[132,620]"
