@@ -107,7 +107,7 @@
 
             <Label
                 id="ControlHint"
-                text="← Reiniciar canción     •     → Siguiente     •     OK Pausar"
+                text="← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
                 translation="[575,525]"
                 width="570"
                 height="28"
