@@ -139,7 +139,7 @@ sub onDurationChanged(event as object)
     updateProgress(m.player.position, event.GetData())
 end sub
 
-sub updateProgress(position as dynamic, duration as dynamic)
+sub updateProgress(position, duration)
     if position = invalid then position = 0
     if duration = invalid then duration = 0
     position = int(position)
@@ -187,7 +187,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     if not m.nowPlayingUi.visible then return false
 
-    if key = "left" then
+    if key = "left" or key = "replay" then
         ' Left: restart the current track. FCast does not define a previous-track command.
         m.player.seek = 0
         return true
