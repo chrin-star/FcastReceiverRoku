@@ -83,7 +83,7 @@ sub onPayloadReceived()
         m.hintLabel.text = "PAUSADO  •  OK para continuar"
     else if opcode = protocol.Opcode.resume then
         m.player.control = "resume"
-        m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar"
+        m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
     else if opcode = protocol.Opcode.stop then
         m.player.control = "stop"
         m.nowPlayingUi.visible = false
@@ -127,7 +127,7 @@ sub onPlayerStateChanged(event as object)
         m.hintLabel.text = "PAUSADO  •  OK para continuar"
     else
         m.playPauseIcon.uri = "pkg:/images/player/pause.png"
-        m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar"
+        m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
     end if
 end sub
 
@@ -226,7 +226,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.hintLabel.text = "PAUSADO  •  OK para continuar"
         else
             m.player.control = "resume"
-            m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar"
+            m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
         end if
         return true
     else if key = "pause" then
