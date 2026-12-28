@@ -4,20 +4,15 @@ import "pkg:/source/utils/utils.bs"
 
 sub init()
     m.player = m.top.findNode("videoPlayback")
-    m.player.visible = false
     m.dateTracker = CreateObject("roDateTime")
     m.currentMediaUrl = invalid
 
     m.homeUi = m.top.findNode("HomeUI")
     m.nowPlayingUi = m.top.findNode("NowPlayingUI")
-    m.lyricsUi = m.top.findNode("LyricsUI")
-    m.lyricsText = m.top.findNode("LyricsText")
-    m.lyricsAvailable = false
     m.artwork = m.top.findNode("ArtworkPoster")
     m.titleLabel = m.top.findNode("TrackTitle")
     m.artistLabel = m.top.findNode("TrackArtist")
-    m.albumCaption = m.top.findNode("AlbumCaption")
-    m.hintLabel = m.top.findNode("StatusHint")
+    m.hintLabel = m.top.findNode("ControlHint")
     m.progressTrack = m.top.findNode("ProgressTrack")
     m.progressFill = m.top.findNode("ProgressFill")
     m.elapsedTime = m.top.findNode("ElapsedTime")
@@ -80,21 +75,18 @@ sub onPayloadReceived()
         m.player.content = content
         m.homeUi.visible = false
         m.nowPlayingUi.visible = true
-        m.lyricsUi.visible = false
         m.player.visible = true
         m.player.control = "play"
         m.top.setFocus(true)
     else if opcode = protocol.Opcode.pause then
         m.player.control = "pause"
-        m.hintLabel.text = "PAUSADO"
+        m.hintLabel.text = "PAUSADO  •  OK para continuar"
     else if opcode = protocol.Opcode.resume then
         m.player.control = "resume"
-        m.hintLabel.text = "REPRODUCIENDO"
+        m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
     else if opcode = protocol.Opcode.stop then
         m.player.control = "stop"
-        m.player.visible = false
         m.nowPlayingUi.visible = false
-        m.lyricsUi.visible = false
         m.homeUi.visible = true
     else if opcode = protocol.Opcode.seek then
         m.player.seek = payload.time
@@ -103,11 +95,8 @@ end sub
 
 sub updateNowPlaying(metadata as object)
     m.titleLabel.text = "Reproduciendo"
-    m.artistLabel.text = ""
-    m.albumCaption.text = "NOW PLAYING"
+    m.artistLabel.text = "Audio enviado desde Metrolist"
     m.artwork.uri = "pkg:/images/logo.png"
-    m.lyricsAvailable = false
-    m.lyricsText.text = ""
 
     if metadata = invalid or type(metadata) <> "roAssociativeArray" then return
 
@@ -117,22 +106,6 @@ sub updateNowPlaying(metadata as object)
     if metadata.artist <> invalid and metadata.artist <> "" then
         m.artistLabel.text = metadata.artist
     end if
-    if metadata.album <> invalid and metadata.album <> "" then
-        m.albumCaption.text = metadata.album
-    else if metadata.albumName <> invalid and metadata.albumName <> "" then
-        m.albumCaption.text = metadata.albumName
-    end if
-
-    if metadata.lyrics <> invalid and metadata.lyrics <> "" then
-        m.lyricsText.text = metadata.lyrics
-        m.lyricsAvailable = true
-    else if metadata.lyricsText <> invalid and metadata.lyricsText <> "" then
-        m.lyricsText.text = metadata.lyricsText
-        m.lyricsAvailable = true
-    end if
-
-    m.top.findNode("LyricsTrackTitle").text = m.titleLabel.text
-    m.top.findNode("LyricsTrackArtist").text = m.artistLabel.text
 
     if metadata.thumbnailUrl <> invalid and metadata.thumbnailUrl <> "" then
         m.artwork.uri = metadata.thumbnailUrl
@@ -203,30 +176,12 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
 
-    if key = "back" and m.lyricsUi.visible
-        m.lyricsUi.visible = false
-        m.nowPlayingUi.visible = true
-        m.top.setFocus(true)
-        return true
-    end if
-
     if key = "back" and m.nowPlayingUi.visible
         m.player.control = "stop"
         m.player.visible = false
         m.nowPlayingUi.visible = false
         m.homeUi.visible = true
         m.top.setFocus(true)
-        return true
-    end if
-
-    if key = "options" or key = "info" then
-        if m.lyricsAvailable
-            m.nowPlayingUi.visible = false
-            m.lyricsUi.visible = true
-            m.lyricsText.setFocus(true)
-        else
-            m.top.findNode("StatusHint").text = "Las letras no se recibieron desde Metrolist"
-        end if
         return true
     end if
 
