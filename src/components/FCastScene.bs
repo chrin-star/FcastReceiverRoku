@@ -4,6 +4,7 @@ import "pkg:/source/utils/utils.bs"
 
 sub init()
     m.player = m.top.findNode("videoPlayback")
+    m.player.visible = false
     m.dateTracker = CreateObject("roDateTime")
     m.currentMediaUrl = invalid
 
@@ -91,6 +92,7 @@ sub onPayloadReceived()
         m.hintLabel.text = "REPRODUCIENDO"
     else if opcode = protocol.Opcode.stop then
         m.player.control = "stop"
+        m.player.visible = false
         m.nowPlayingUi.visible = false
         m.lyricsUi.visible = false
         m.homeUi.visible = true
