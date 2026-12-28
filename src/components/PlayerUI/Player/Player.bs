@@ -4,42 +4,61 @@ import "pkg:/source/protocol/v2.bs"
 namespace icons
     const PLAY = "pkg:/images/player/play.png"
     const PAUSE = "pkg:/images/player/pause.png"
+    const FALLBACK_ART = "pkg:/images/logo.png"
 end namespace
 
 sub init()
     m.video = m.top.FindNode("video")
     m.video.seekMode = "accurate"
 
-    m.loadingGroup = m.top.FindNode("loadingGroup")
-    m.transportControls = m.top.FindNode("transportControls")
+    m.musicUI = m.top.FindNode("musicUI")
+    m.albumArtwork = m.top.FindNode("albumArtwork")
+    m.titleNode = m.top.FindNode("title")
+    m.artistNode = m.top.FindNode("artist")
+    m.albumNode = m.top.FindNode("album")
     m.progressBar = m.top.FindNode("progressBar")
     m.stateIcon = m.top.FindNode("stateIcon")
+    m.elapsedTime = m.top.FindNode("elapsedTime")
+    m.durationTime = m.top.FindNode("durationTime")
     m.timeLabel = m.top.FindNode("timeLabel")
-    m.action = m.top.FindNode("action")
+    m.loadingGroup = m.top.FindNode("loadingGroup")
+
     ShowLoadingFacade(true)
-
-    ' animations
-    m.showTCAnimation = m.top.findNode("showTCAnimation")
-    m.transportControlsInterpolator = m.top.findNode("transportControlsInterpolator")
-    m.gradientInterpolator = m.top.findNode("gradientInterpolator")
-    ' controls hiding timer
-    m.transportControlsTimer = m.top.findNode("transportControlsTimer")
-    m.transportControlsTimer.ObserveFieldScoped("fire", "HideTransportControls")
-    m.top.ObserveFieldScoped("focusedChild", "OnFocusChange")
     SetupVideoObservers()
-
     m.fullTimeString = "0"
-    m.screenHeight = 720
-end sub
-
-sub OnFocusChange()
-    if m.top.HasFocus()
-        m.video.SetFocus(true)
-    end if
 end sub
 
 sub ShowLoadingFacade(show as Boolean)
     m.loadingGroup.visible = show
+end sub
+
+sub OnMusicUIChanged()
+    m.musicUI.visible = m.top.showMusicUI
+end sub
+
+sub OnMediaInfoChanged()
+    if m.titleNode <> invalid
+        if m.top.mediaTitle <> invalid and m.top.mediaTitle <> ""
+            m.titleNode.text = m.top.mediaTitle
+        else
+            m.titleNode.text = "Audio enviado desde FCast"
+        end if
+    end if
+    if m.artistNode <> invalid
+        m.artistNode.text = m.top.mediaArtist
+    end if
+    if m.albumNode <> invalid
+        m.albumNode.text = m.top.mediaAlbum
+    end if
+end sub
+
+sub OnArtworkChanged()
+    if m.albumArtwork = invalid then return
+    if m.top.artworkUrl <> invalid and m.top.artworkUrl <> ""
+        m.albumArtwork.uri = m.top.artworkUrl
+    else
+        m.albumArtwork.uri = icons.FALLBACK_ART
+    end if
 end sub
 
 sub SetupVideoObservers()
@@ -58,18 +77,16 @@ sub OnVideoStateChanged(event as Object)
     end if
 
     if state = VideoState.paused
-        ' disable the timer from timing out the video controls when paused
-        m.transportControlsTimer.control = "stop"
         SetStateIcon(icons.PLAY)
     else
         SetStateIcon(icons.PAUSE)
     end if
 
     if state = VideoState.error
-    #if logging
-        print `in Player OnVideoStateChanged ERROR`
-        printVideoError()
-    #end if
+        #if logging
+            print "Player video error"
+            printVideoError()
+        #end if
     end if
 
     sendFCastPlaybackUpdate()
@@ -77,37 +94,30 @@ end sub
 
 sub printVideoError()
     code_map = {
-        "0":  "no error"
-        "-1":  "network error (server down or unresponsive, server is unreachable, network setup problem on the client)."
-        "-2":  "connection timed out"
-        "-3":  "unknown / unspecified or generic Error"
-        "-4":  "empty list; no streams were specified to play"
-        "-5":  "media error; the media format is unknown or unsupported"
-        "-6":  "DRM error"
+        "0": "no error"
+        "-1": "network error"
+        "-2": "connection timed out"
+        "-3": "unknown / unspecified error"
+        "-4": "empty list"
+        "-5": "unsupported media format"
+        "-6": "DRM error"
     }
-
-    print `Video Error. Code ${m.video.errorCode} - ${code_map[m.video.errorCode.ToStr()]}, Message ${m.video.errorMsg}, Str ${m.video.errorStr}, Info: ${m.video.errorInfo}`
+    print "Video Error. Code " + m.video.errorCode.ToStr() + " - " + code_map[m.video.errorCode.ToStr()] + ", Message " + m.video.errorMsg
 end sub
 
 sub sendFCastPlaybackUpdate()
-    currentIcon = m.stateIcon.uri
-
     currentState = invalid
-    if currentIcon = icons.PLAY then
+    if m.video.state = VideoState.paused
         currentState = protocol.v2.PlaybackState.paused
-    else if currentIcon = icons.PAUSE then
+    else if m.video.state = VideoState.playing or m.video.state = VideoState.buffering
         currentState = protocol.v2.PlaybackState.playing
     end if
 
     position = int(m.progressBar.progressPosition)
     duration = m.progressBar.length
-    ' undocumented property of video nodes on some platforms.
     speed = m.video.playbackSpeed ?? 1.0
-    print `Sending Fcast Update: ${position}/${duration} ${currentState}`
     tcpTask = m.global.tcpTask
-    if tcpTask <> invalid
-        ' OMG this is such a hack because we need to bring all these separate state events into one place at the same time.
-        'TODO make this a defined object type when fields get the ability to do types in brigherscript
+    if tcpTask <> invalid and currentState <> invalid
         tcpTask.sendPacket = {
             opcode: protocol.Opcode.playbackUpdate,
             position: position,
@@ -115,15 +125,14 @@ sub sendFCastPlaybackUpdate()
             duration: duration,
             speed: speed
         }
-    else
-        print "invalid"
     end if
 end sub
 
 sub OnDurationChanged(event as Object)
-    m.progressBar.length = event.GetData()
-    m.fullTimeString = ""
-    m.fullTimeString = GetDurationStringStandard(int(event.GetData()), false)
+    duration = int(event.GetData())
+    m.progressBar.length = duration
+    m.fullTimeString = GetDurationStringStandard(duration, false)
+    if m.durationTime <> invalid then m.durationTime.text = m.fullTimeString
     UpdateTimeLabel()
 end sub
 
@@ -137,58 +146,34 @@ end sub
 
 sub OnVideoButtonPressed(event as Object)
     button = event.GetData()
-    ShowTransportControls()
-    m.transportControlsTimer.control = "stop"
-    if button = RemoteButton.right
-        m.action.uri = "pkg:/images/player/plus10.png"
-    else if button = RemoteButton.left
-        m.action.uri = "pkg:/images/player/minus10.png"
-    else if button = RemoteButton.fastforward
-        m.action.uri = "pkg:/images/player/ff" + m.video.FFRewCount.ToStr() + ".png"
-    else if button = RemoteButton.rewind
-        m.action.uri = "pkg:/images/player/rewind" + m.video.FFRewCount.ToStr() + ".png"
-    else if button = ""
-        m.action.uri = ""
-        m.transportControlsTimer.control = "start"
+    if button = "right" or button = "left"
+        UpdateTimeLabel()
     end if
 end sub
 
 sub UpdateTimeLabel()
-    m.timeLabel.text = GetDurationStringStandard(int(m.progressBar.progressPosition), false) + " / " + m.fullTimeString
+    elapsed = GetDurationStringStandard(int(m.progressBar.progressPosition), false)
+    if m.elapsedTime <> invalid then m.elapsedTime.text = elapsed
+    if m.timeLabel <> invalid then m.timeLabel.text = elapsed + " / " + m.fullTimeString
 end sub
 
 sub SetStateIcon(uri as String)
-    m.stateIcon.uri = uri
-end sub
-
-sub OnTransportControlsShow(slideUp as Boolean)
-    if slideUp
-        m.transportControlsInterpolator.keyValue = [m.transportControls.translation, [0, m.screenHeight*0.9]]
-        m.gradientInterpolator.keyValue = [m.transportControls.opacity, 1.0]
-    else
-        m.transportControlsInterpolator.keyValue = [m.transportControls.translation, [0, m.screenHeight]]
-        m.gradientInterpolator.keyValue = [m.transportControls.opacity, 0.0]
-    end if
-    m.showTCAnimation.control = "start"
-end sub
-
-sub HideTransportControls()
-    OnTransportControlsShow(false)
-end sub
-
-sub ShowTransportControls()
-    OnTransportControlsShow(true)
+    if m.stateIcon <> invalid then m.stateIcon.uri = uri
 end sub
 
 function OnKeyEvent(key as String, press as Boolean) as Boolean
-    #if logging
-        print "in Player onKeyEvent ";key;" "; press
-    #end if
-    if press and key = "back" and m.transportControls.opacity > 0
-        HideTransportControls()
+    if not press then return false
+
+    ' Roku remote: OK and Play/Pause toggle playback. Left/right are handled
+    ' by RenderlessVideo and seek by 10 seconds. Back is handled by FCastScene.
+    if key = "OK" or key = "play"
+        if m.video.state = VideoState.playing or m.video.state = VideoState.buffering
+            m.top.control = "pause"
+        else
+            m.top.control = "resume"
+        end if
         return true
     end if
-    return false
 
-    ' TODO: maybe back press should trigger a dialog to stop casting and go back to the main screen?
+    return false
 end function
