@@ -94,16 +94,12 @@
             <Group translation="[680,435]">
                 <Label text="⤨" width="48" height="48" font="font:MediumBoldSystemFont" color="#A9B8C5" />
                 <Label text="|◀" translation="[85,0]" width="48" height="48" font="font:MediumBoldSystemFont" color="#DCE7EF" />
-                <Ellipse translation="[160,-9]" width="64" height="64" color="#B9DDF4" />
-                <Label
+                <Poster
                     id="PlayPauseIcon"
-                    text="Ⅱ"
-                    translation="[178,-2]"
-                    width="38"
-                    height="48"
-                    horizAlign="center"
-                    font="font:LargeBoldSystemFont"
-                    color="#152432"
+                    uri="pkg:/images/player/pause.png"
+                    translation="[170,-7]"
+                    width="62"
+                    height="62"
                 />
                 <Label text="▶|" translation="[270,0]" width="48" height="48" font="font:MediumBoldSystemFont" color="#DCE7EF" />
                 <Label text="↻" translation="[365,0]" width="48" height="48" font="font:MediumBoldSystemFont" color="#A9B8C5" />
