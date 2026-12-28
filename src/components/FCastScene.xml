@@ -1,138 +1,198 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="FCastScene" extends="Scene">
-	<script type="text/brightscript" uri="pkg:/components/FCastScene.bs" />
+    <script type="text/brightscript" uri="pkg:/components/FCastScene.bs" />
 
-	<children>
-		<Rectangle id="Background" width="1280" height="720" color="0x080B12FF" />
-		<Player
-			id="videoPlayback"
-			width="1280"
-			height="720"
-		/>
+    <children>
+        <Rectangle id="Background" width="1280" height="720" color="#080D14" />
 
-		<Group id="NowPlayingUI" visible="false">
-			<Rectangle width="1280" height="720" color="0x080B12FF" />
-			<Rectangle width="1280" height="8" translation="[0, 0]" color="0x6C8DFFFF" />
-			<Poster
-				id="ArtworkPoster"
-				uri="pkg:/images/logo.png"
-				translation="[170, 145]"
-				width="430"
-				height="430"
-			/>
-			<Label
-				id="TrackTitle"
-				text="Reproduciendo"
-				translation="[680, 245]"
-				width="500"
-				height="70"
-				font="font:LargeBoldSystemFont"
-				color="0xFFFFFFFF"
-				wrap="true"
-				maxLines="2"
-			/>
-			<Label
-				id="TrackArtist"
-				text="Audio enviado desde Metrolist"
-				translation="[680, 340]"
-				width="500"
-				height="55"
-				font="font:MediumSystemFont"
-				color="0xB8C1D1FF"
-				wrap="true"
-				maxLines="2"
-			/>
-			<Rectangle width="500" height="2" translation="[680, 440]" color="0x344052FF" />
-			<Label
-				id="ControlHint"
-				text="← / →  Buscar 10 segundos     •     OK  Pausar"
-				translation="[680, 475]"
-				width="520"
-				height="55"
-				font="font:SmallSystemFont"
-				color="0x8EA7DFFF"
-				wrap="true"
-			/>
-			<Label
-				text="Para cambiar de canción, usa Siguiente en Metrolist"
-				translation="[680, 545]"
-				width="520"
-				height="50"
-				font="font:SmallSystemFont"
-				color="0x7D8798FF"
-				wrap="true"
-			/>
-		</Group>
+        <Player id="videoPlayback" width="1280" height="720" />
 
-		<Group id="HomeUI">
-			<Group id="BrandSection" translation="[150, 250]">
-				<Poster id="Logo" uri="pkg:/images/logo.png" width="172" height="100" />
+        <Group id="NowPlayingUI" visible="false">
+            <Rectangle width="1280" height="720" color="#101820" />
+            <Rectangle translation="[105,58]" width="1070" height="604" color="#344553" />
+            <Rectangle translation="[110,63]" width="1060" height="594" color="#111B25" />
 
-				<Label
-					id="StatusLabel"
-					text="Waiting for a connection"
-					translation="[0, 150]"
-					width="300"
-					horizAlign="center"
-					font="font:SmallSystemFont" />
+            <Poster
+                id="ArtworkPoster"
+                uri="pkg:/images/logo.png"
+                translation="[155,157]"
+                width="365"
+                height="365"
+                loadDisplayMode="scaleToFit"
+            />
 
-				<BusySpinner
-					id="Spinner"
-					translation="[107, 190]"
-					clockwise="false"
-					uri="pkg:/images/busyspinner_hd.png"
-					visible="false" />
-			</Group>
+            <Group translation="[575,130]">
+                <Rectangle width="285" height="38" color="#354653" />
+                <Label
+                    text="●  Reproduciendo desde Metrolist"
+                    translation="[12,7]"
+                    width="270"
+                    height="26"
+                    font="font:SmallSystemFont"
+                    color="#D8E5EF"
+                />
+            </Group>
 
-			<Group id="ConnectionBox" translation="[700, 50]">
-				<Rectangle width="450" height="580" color="0x1A1A1AFF" />
+            <Label
+                id="TrackTitle"
+                text="Reproduciendo"
+                translation="[575,190]"
+                width="570"
+                height="66"
+                font="font:LargeBoldSystemFont"
+                color="#FFFFFFFF"
+                wrap="true"
+                maxLines="2"
+            />
 
-				<Label
-					text="Connection Information"
-					width="450"
-					translation="[0, 20]"
-					horizAlign="center"
-					font="font:MediumBoldSystemFont" />
+            <Label
+                id="TrackArtist"
+                text="Audio enviado desde Metrolist"
+                translation="[575,265]"
+                width="570"
+                height="32"
+                font="font:MediumSystemFont"
+                color="#A9B8C5"
+                wrap="true"
+            />
 
-				<Rectangle width="400" height="1" color="0x333333FF" translation="[25, 60]" />
+            <Rectangle
+                id="ProgressTrack"
+                translation="[575,365]"
+                width="570"
+                height="7"
+                color="#465563"
+            />
+            <Rectangle
+                id="ProgressFill"
+                translation="[575,365]"
+                width="0"
+                height="7"
+                color="#70BCEB"
+            />
 
-				<Label
-					text="Scan with a FCast sender app"
-					width="450"
-					translation="[0, 80]"
-					horizAlign="center"
-					color="0xFFFFFFFF" />
+            <Label
+                id="ElapsedTime"
+                text="0:00"
+                translation="[575,380]"
+                width="150"
+                height="25"
+                font="font:SmallSystemFont"
+                color="#A9B8C5"
+            />
+            <Label
+                id="DurationTime"
+                text="0:00"
+                translation="[995,380]"
+                width="150"
+                height="25"
+                horizAlign="right"
+                font="font:SmallSystemFont"
+                color="#A9B8C5"
+            />
 
-				<qrCode id="QRCode" width="180" height="180"
-					translation="[135, 140]" />
+            <Group translation="[680,435]">
+                <Label text="⤨" width="48" height="48" font="font:MediumBoldSystemFont" color="#A9B8C5" />
+                <Label text="|◀" translation="[85,0]" width="48" height="48" font="font:MediumBoldSystemFont" color="#DCE7EF" />
+                <Poster
+                    id="PlayPauseIcon"
+                    uri="pkg:/images/player/pause.png"
+                    translation="[170,-7]"
+                    width="62"
+                    height="62"
+                />
+                <Label text="▶|" translation="[270,0]" width="48" height="48" font="font:MediumBoldSystemFont" color="#DCE7EF" />
+                <Label text="↻" translation="[365,0]" width="48" height="48" font="font:MediumBoldSystemFont" color="#A9B8C5" />
+            </Group>
 
-				<Label
-					text="Need a sender app?"
-					width="450"
-					translation="[0, 350]"
-					horizAlign="center"
-					size="18" />
-				<Label
-					text="Download Grayjay at https://grayjay.app"
-					width="450"
-					translation="[0, 380]"
-					horizAlign="center"
-					color="0x2196F3FF" />
+            <Label
+                id="ControlHint"
+                text="← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
+                translation="[575,525]"
+                width="570"
+                height="28"
+                horizAlign="center"
+                font="font:SmallSystemFont"
+                color="#91A5B5"
+            />
+            <Label
+                text="REW / FF: buscar 10 segundos     •     Atrás: salir del reproductor"
+                translation="[575,565]"
+                width="570"
+                height="28"
+                horizAlign="center"
+                font="font:SmallSystemFont"
+                color="#718594"
+            />
+            <Label
+                text="Aleatorio y repetición se controlan desde Metrolist"
+                translation="[575,610]"
+                width="570"
+                height="24"
+                horizAlign="center"
+                font="font:SmallSystemFont"
+                color="#718594"
+            />
+        </Group>
 
-				<Label
-					text="Connection Details"
-					width="450"
-					translation="[0, 430]"
-					horizAlign="center"
-					font="font:MediumBoldSystemFont" />
+        <Group id="HomeUI">
+            <Group id="BrandSection" translation="[150,250]">
+                <Poster id="Logo" uri="pkg:/images/logo.png" width="172" height="100" />
+                <Label
+                    id="StatusLabel"
+                    text="Waiting for a connection"
+                    translation="[0,150]"
+                    width="300"
+                    horizAlign="center"
+                    font="font:SmallSystemFont"
+                />
+                <BusySpinner
+                    id="Spinner"
+                    translation="[107,190]"
+                    clockwise="false"
+                    uri="pkg:/images/busyspinner_hd.png"
+                    visible="false"
+                />
+            </Group>
 
-				<Label id="ipAddress" translation="[100, 480]" font="font:SmallSystemFont" />
-				<Label id="networkInterface" translation="[280, 480]" font="font:SmallSystemFont" />
-
-				<Label text="Port" translation="[0, 510]" width="450" horizAlign="center"
-					color="0xAAAAAAFF" />
-				<Label text="46899 (TCP)" translation="[0, 540]" width="450" horizAlign="center" />
-			</Group>
-		</Group>
-	</children>
+            <Group id="ConnectionBox" translation="[700,50]">
+                <Rectangle width="450" height="580" color="#1A1A1A" />
+                <Label
+                    text="Connection Information"
+                    width="450"
+                    translation="[0,20]"
+                    horizAlign="center"
+                    font="font:MediumBoldSystemFont"
+                />
+                <Rectangle width="400" height="1" color="#333333" translation="[25,60]" />
+                <Label
+                    text="Scan with a FCast sender app"
+                    width="450"
+                    translation="[0,80]"
+                    horizAlign="center"
+                    color="#FFFFFFFF"
+                />
+                <qrCode id="QRCode" width="180" height="180" translation="[135,140]" />
+                <Label text="Need a sender app?" width="450" translation="[0,350]" horizAlign="center" size="18" />
+                <Label
+                    text="Download Grayjay at https://grayjay.app"
+                    width="450"
+                    translation="[0,380]"
+                    horizAlign="center"
+                    color="#2196F3"
+                />
+                <Label
+                    text="Connection Details"
+                    width="450"
+                    translation="[0,430]"
+                    horizAlign="center"
+                    font="font:MediumBoldSystemFont"
+                />
+                <Label id="ipAddress" translation="[100,480]" font="font:SmallSystemFont" />
+                <Label id="networkInterface" translation="[280,480]" font="font:SmallSystemFont" />
+                <Label text="Port" translation="[0,510]" width="450" horizAlign="center" color="#AAAAAA" />
+                <Label text="46899 (TCP)" translation="[0,540]" width="450" horizAlign="center" />
+            </Group>
+        </Group>
+    </children>
 </component>
