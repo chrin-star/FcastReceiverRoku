@@ -9,6 +9,7 @@
         <field id="mediaArtist" type="string" value="" onChange="OnMediaInfoChanged" />
         <field id="mediaAlbum" type="string" value="" onChange="OnMediaInfoChanged" />
         <field id="artworkUrl" type="string" value="" onChange="OnArtworkChanged" />
+        <field id="showMusicUI" type="boolean" value="false" onChange="OnMusicUIChanged" />
     </interface>
 
     <script type="text/brightscript" uri="Player.bs"/>
@@ -22,6 +23,7 @@
         <Rectangle translation="[105,58]" width="1070" height="604" color="#26333F" />
         <Rectangle translation="[110,63]" width="1060" height="594" color="#111B25" />
 
+        <Group id="musicUI" visible="false">
         <Poster
             id="albumArtwork"
             translation="[155,157]"
@@ -137,6 +139,8 @@
             font="font:SmallSystemFont"
             color="#718594"
         />
+
+        </Group>
 
         <Group id="loadingGroup" visible="false">
             <Rectangle width="1280" height="720" color="#101820" />
