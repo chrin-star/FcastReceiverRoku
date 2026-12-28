@@ -92,10 +92,11 @@ sub onPayloadReceived()
 				if artworkUrl = invalid then artworkUrl = mediaInfo.artworkUrl
 				if artworkUrl = invalid then artworkUrl = mediaInfo.albumArt
 				if artworkUrl = invalid then artworkUrl = mediaInfo.artwork
+				if artworkUrl = invalid then artworkUrl = mediaInfo.thumbnailUrl
 			end if
 
 			if mediaTitle = invalid then mediaTitle = "Audio enviado desde FCast"
-			if mediaArtist = invalid then mediaArtist = ""
+			if mediaArtist = invalid then mediaArtist = "Audio enviado desde Metrolist"
 			if mediaAlbum = invalid then mediaAlbum = ""
 			if artworkUrl = invalid then artworkUrl = ""
 			m.player.mediaTitle = mediaTitle
