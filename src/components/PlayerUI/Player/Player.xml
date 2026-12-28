@@ -18,12 +18,12 @@
     <children>
         <RenderlessVideo id="video" width="1280" height="720" />
 
+        <Group id="musicUI" visible="false">
         <Rectangle width="1280" height="720" color="#101820" />
 
         <Rectangle translation="[105,58]" width="1070" height="604" color="#26333F" />
         <Rectangle translation="[110,63]" width="1060" height="594" color="#111B25" />
 
-        <Group id="musicUI" visible="false">
         <Poster
             id="albumArtwork"
             translation="[155,157]"
@@ -153,11 +153,5 @@
             />
         </Group>
 
-        <Timer id="transportControlsTimer" repeat="false" duration="5" />
-        <ParallelAnimation id="showTCAnimation" repeat="false">
-            <Animation duration="0.25" repeat="false">
-                <FloatFieldInterpolator key="[0.0,1.0]" fieldToInterp="transportControls.opacity" />
-            </Animation>
-        </ParallelAnimation>
     </children>
 </component>
