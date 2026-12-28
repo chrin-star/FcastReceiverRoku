@@ -63,8 +63,46 @@ sub onPayloadReceived()
 				url: payload.url,
 				mime: payload.container,
 				time: payload.time,
-				content: payload.content ' dash manfest content if present
+				content: payload.content ' dash manifest content if present
 			})
+
+			' Audio streams use the dedicated album-art player layout. Video streams
+			' continue using the underlying video surface without the music overlay.
+			isAudio = false
+			if payload.container <> invalid
+				isAudio = LCase(Left(payload.container, 6)) = "audio/"
+			end if
+			m.player.showMusicUI = isAudio
+
+			' FCast core PlayMessage has no mandatory music metadata fields. Read
+			' optional sender extensions when available (Metrolist and other senders).
+			mediaInfo = payload.metadata
+			mediaTitle = payload.title
+			mediaArtist = payload.artist
+			mediaAlbum = payload.album
+			artworkUrl = payload.artworkUrl
+			if artworkUrl = invalid then artworkUrl = payload.albumArt
+			if artworkUrl = invalid then artworkUrl = payload.artwork
+			if artworkUrl = invalid then artworkUrl = payload.thumbnail
+
+			if mediaInfo <> invalid
+				if mediaTitle = invalid then mediaTitle = mediaInfo.title
+				if mediaArtist = invalid then mediaArtist = mediaInfo.artist
+				if mediaAlbum = invalid then mediaAlbum = mediaInfo.album
+				if artworkUrl = invalid then artworkUrl = mediaInfo.artworkUrl
+				if artworkUrl = invalid then artworkUrl = mediaInfo.albumArt
+				if artworkUrl = invalid then artworkUrl = mediaInfo.artwork
+			end if
+
+			if mediaTitle = invalid then mediaTitle = "Audio enviado desde FCast"
+			if mediaArtist = invalid then mediaArtist = ""
+			if mediaAlbum = invalid then mediaAlbum = ""
+			if artworkUrl = invalid then artworkUrl = ""
+			m.player.mediaTitle = mediaTitle
+			m.player.mediaArtist = mediaArtist
+			m.player.mediaAlbum = mediaAlbum
+			m.player.artworkUrl = artworkUrl
+
 			m.player.visible = true
 			m.player.control = VideoControl.play
 			m.player.setFocus(true)
