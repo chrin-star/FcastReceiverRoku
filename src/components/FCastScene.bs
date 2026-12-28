@@ -117,6 +117,8 @@ sub updateNowPlaying(metadata as object)
     end if
     if metadata.album <> invalid and metadata.album <> "" then
         m.albumCaption.text = metadata.album
+    else if metadata.albumName <> invalid and metadata.albumName <> "" then
+        m.albumCaption.text = metadata.albumName
     end if
 
     if metadata.lyrics <> invalid and metadata.lyrics <> "" then
