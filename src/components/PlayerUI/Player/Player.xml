@@ -82,7 +82,7 @@
             progressColor="#70BCEB"
             height="7"
             width="570"
-            needScrubber="true"
+            needScrubber="false"
         />
 
         <Label
