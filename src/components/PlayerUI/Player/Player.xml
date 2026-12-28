@@ -7,6 +7,9 @@
         <field id="contentIsPlaylist" type="bool" alias="video.contentIsPlaylist" />
         <field id="control" type="string" alias="video.control" />
         <field id="seek" type="Float" alias="video.seek" />
+        <field id="position" type="float" alias="video.position" />
+        <field id="duration" type="float" alias="video.duration" />
+        <field id="state" type="string" alias="video.state" />
     </interface>
 
     <script type="text/brightscript" uri="Player.bs"/>
