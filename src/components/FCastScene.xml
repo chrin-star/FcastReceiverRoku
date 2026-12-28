@@ -71,7 +71,7 @@
                 wrap="true"
             />
 
-            <Rectangle translation="[610,354]" width="540" height="8" color="#29435E" />
+            <Rectangle id="ProgressTrack" translation="[610,354]" width="540" height="8" color="#29435E" />
             <Rectangle id="ProgressFill" translation="[610,354]" width="0" height="8" color="#74C8FF" />
             <Rectangle translation="[610,354]" width="540" height="2" color="#B9E4FF" opacity="0.22" />
             <Label id="ElapsedTime" text="0:00" translation="[610,372]" width="140" height="28" font="font:SmallSystemFont" color="#B6CBE0" />
@@ -114,7 +114,8 @@
                 height="405"
                 font="font:MediumSystemFont"
                 color="#F0F6FC"
-                showScrollBar="true"
+                vertAlign="top"
+                horizAlign="left"
             />
             <Label
                 text="BACK  Cerrar letras"
