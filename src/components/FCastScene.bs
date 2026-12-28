@@ -15,7 +15,8 @@ sub init()
     m.artwork = m.top.findNode("ArtworkPoster")
     m.titleLabel = m.top.findNode("TrackTitle")
     m.artistLabel = m.top.findNode("TrackArtist")
-    m.hintLabel = m.top.findNode("ControlHint")
+    m.albumCaption = m.top.findNode("AlbumCaption")
+    m.hintLabel = m.top.findNode("StatusHint")
     m.progressTrack = m.top.findNode("ProgressTrack")
     m.progressFill = m.top.findNode("ProgressFill")
     m.elapsedTime = m.top.findNode("ElapsedTime")
@@ -101,6 +102,7 @@ end sub
 sub updateNowPlaying(metadata as object)
     m.titleLabel.text = "Reproduciendo"
     m.artistLabel.text = ""
+    m.albumCaption.text = "NOW PLAYING"
     m.artwork.uri = "pkg:/images/logo.png"
     m.lyricsAvailable = false
     m.lyricsText.text = ""
@@ -112,8 +114,9 @@ sub updateNowPlaying(metadata as object)
     end if
     if metadata.artist <> invalid and metadata.artist <> "" then
         m.artistLabel.text = metadata.artist
-    else if metadata.album <> invalid and metadata.album <> "" then
-        m.artistLabel.text = metadata.album
+    end if
+    if metadata.album <> invalid and metadata.album <> "" then
+        m.albumCaption.text = metadata.album
     end if
 
     if metadata.lyrics <> invalid and metadata.lyrics <> "" then
@@ -216,7 +219,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if m.lyricsAvailable
             m.nowPlayingUi.visible = false
             m.lyricsUi.visible = true
-            m.top.setFocus(true)
+            m.lyricsText.setFocus(true)
         else
             m.top.findNode("StatusHint").text = "Las letras no se recibieron desde Metrolist"
         end if
