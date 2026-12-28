@@ -85,10 +85,10 @@ sub onPayloadReceived()
         m.top.setFocus(true)
     else if opcode = protocol.Opcode.pause then
         m.player.control = "pause"
-        m.hintLabel.text = "PAUSADO  •  OK para continuar"
+        m.hintLabel.text = "PAUSADO"
     else if opcode = protocol.Opcode.resume then
         m.player.control = "resume"
-        m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
+        m.hintLabel.text = "REPRODUCIENDO"
     else if opcode = protocol.Opcode.stop then
         m.player.control = "stop"
         m.nowPlayingUi.visible = false
