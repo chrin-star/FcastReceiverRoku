@@ -85,7 +85,7 @@ sub onPayloadReceived()
 			if artworkUrl = invalid then artworkUrl = payload.artwork
 			if artworkUrl = invalid then artworkUrl = payload.thumbnail
 
-			if mediaInfo <> invalid
+			if mediaInfo <> invalid and type(mediaInfo) = "roAssociativeArray"
 				if mediaTitle = invalid then mediaTitle = mediaInfo.title
 				if mediaArtist = invalid then mediaArtist = mediaInfo.artist
 				if mediaAlbum = invalid then mediaAlbum = mediaInfo.album
