@@ -150,14 +150,14 @@ sub updateNowPlaying(metadata as object)
 end sub
 
 sub requestLyrics(metadata as object)
+    if m.lyricsLoadRequested then return
+    m.lyricsLoadRequested = true
+
     m.lyricsRequestId = m.lyricsRequestId + 1
     m.lyricsResult = invalid
     m.lyricsTitle.text = "Buscando letras..."
     m.lyricsArtist.text = ""
     m.lyricsText.text = "Buscando letras para esta canción..."
-
-    if m.lyricsLoadRequested then return
-    m.lyricsLoadRequested = true
 
     if m.lyricsTask <> invalid then m.lyricsTask.control = "STOP"
 
