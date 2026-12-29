@@ -475,10 +475,11 @@ end sub
 
 sub updateControlFocus()
     if m.controlFocusRect = invalid then return
-    offsets = [0, 86, 172, 268, 354]
-    widths = [72, 72, 92, 72, 72]
-    m.controlFocusRect.translation = [offsets[m.controlIndex], 0]
+    offsets = [-4, 82, 168, 264, 350]
+    widths = [80, 80, 100, 80, 80]
+    m.controlFocusRect.translation = [offsets[m.controlIndex], -4]
     m.controlFocusRect.width = widths[m.controlIndex]
+    m.controlFocusRect.height = 76
     m.controlFocusRect.visible = m.controlsFocused
 end sub
 
