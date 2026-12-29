@@ -85,10 +85,27 @@ function fetchLyrics(url as string) as object
     transfer = CreateObject("roUrlTransfer")
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
-    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.15 (https://github.com/chrin-star/FcastReceiverRoku)")
+    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.18 (https://github.com/chrin-star/FcastReceiverRoku)")
     transfer.SetUrl(url)
-    body = transfer.GetToString()
-    return { body: body, statusCode: transfer.GetResponseCode() }
+
+    ' Use an asynchronous request with a hard deadline. A stalled network call
+    ' must never leave the lyrics panel stuck on "Buscando letras...".
+    port = CreateObject("roMessagePort")
+    transfer.SetMessagePort(port)
+    started = transfer.AsyncGetToString()
+    if not started then
+        return { body: invalid, statusCode: 0, timedOut: false }
+    end if
+
+    event = wait(12000, port)
+    if event = invalid
+        transfer.AsyncCancel()
+        return { body: invalid, statusCode: 0, timedOut: true }
+    end if
+
+    body = event.GetString()
+    statusCode = event.GetResponseCode()
+    return { body: body, statusCode: statusCode, timedOut: false }
 end function
 
 function chooseCandidate(results as object, title as string, artist, album, duration)
