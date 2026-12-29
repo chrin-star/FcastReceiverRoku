@@ -4,6 +4,7 @@ import "pkg:/source/utils/utils.bs"
 
 sub init()
     m.player = m.top.findNode("videoPlayback")
+    m.videoNode = m.player.findNode("video")
     m.dateTracker = CreateObject("roDateTime")
     m.currentMediaUrl = invalid
 
@@ -124,10 +125,18 @@ sub onPlayerStateChanged(event as object)
     state = event.GetData()
     if state = "paused"
         m.playPauseIcon.uri = "pkg:/images/player/play.png"
-        m.hintLabel.text = "PAUSADO  •  OK para continuar"
+        if m.hintLabel <> invalid then m.hintLabel.text = "PAUSADO  •  OK para continuar"
+    else if state = "error"
+        m.playPauseIcon.uri = "pkg:/images/player/play.png"
+        errorText = "No se pudo reproducir este audio."
+        if m.videoNode <> invalid and m.videoNode.errorMsg <> invalid and m.videoNode.errorMsg <> ""
+            errorText = errorText + " " + m.videoNode.errorMsg
+        end if
+        print "FCast playback error: " + errorText
+        if m.hintLabel <> invalid then m.hintLabel.text = errorText
     else
         m.playPauseIcon.uri = "pkg:/images/player/pause.png"
-        m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
+        if m.hintLabel <> invalid then m.hintLabel.text = "← Reiniciar     → Siguiente     OK Pausar / Reanudar"
     end if
 end sub
 
@@ -256,12 +265,20 @@ function mapMimeType(mime as string) as string
         "application/x-matroska": "mkv"
         "audio/mpeg": "mp3"
         "audio/mp3": "mp3"
+        "audio/flac": "flac"
+        "audio/x-flac": "flac"
+        "audio/ogg": "ogg"
+        "application/ogg": "ogg"
+        "audio/wav": "wav"
+        "audio/x-wav": "wav"
+        "audio/aiff": "aiff"
+        "audio/x-aiff": "aiff"
         "video/webm": "webm"
         "audio/webm": "webm"
         "video/mp2t": "hls"
         "audio/mp4": "mp4"
         "audio/x-m4a": "mp4"
-        "audio/aac": "mp4"
+        "audio/aac": "aac"
     }
     if mimeMap.DoesExist(normalizedMime) then return mimeMap[normalizedMime]
     print "WARNING: Unsupported FCast MIME type: " + mime
