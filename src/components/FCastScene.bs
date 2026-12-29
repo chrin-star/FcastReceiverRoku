@@ -7,6 +7,7 @@ sub init()
     m.videoNode = m.player.findNode("video")
     m.dateTracker = CreateObject("roDateTime")
     m.currentMediaUrl = invalid
+    m.trackEndNotified = false
 
     m.homeUi = m.top.findNode("HomeUI")
     m.nowPlayingUi = m.top.findNode("NowPlayingUI")
@@ -74,6 +75,7 @@ sub onPayloadReceived()
     if opcode = protocol.Opcode.play then
         if payload = invalid then return
         m.currentMediaUrl = payload.url
+        m.trackEndNotified = false
         m.currentMetadata = payload.metadata
 
         ' Lyrics lookup is opt-in. Never open an external network request while
@@ -385,6 +387,12 @@ end sub
 
 sub onPlayerStateChanged(event as object)
     state = event.GetData()
+    if state = "finished"
+        sendCurrentTrackEnded()
+        m.playPauseIcon.uri = "pkg:/images/player/play.png"
+        if m.hintLabel <> invalid then m.hintLabel.text = "Canción terminada · esperando la siguiente"
+        return
+    end if
     if state = "paused"
         m.playPauseIcon.uri = "pkg:/images/player/play.png"
         if m.hintLabel <> invalid then m.hintLabel.text = "PAUSADO  •  OK para continuar"
@@ -400,6 +408,21 @@ sub onPlayerStateChanged(event as object)
         m.playPauseIcon.uri = "pkg:/images/player/pause.png"
         if m.hintLabel <> invalid then m.hintLabel.text = "← Reiniciar     → Siguiente     OK Pausar / Reanudar"
     end if
+end sub
+
+sub sendCurrentTrackEnded()
+    if m.trackEndNotified or m.currentMediaUrl = invalid or m.currentMediaUrl = "" then return
+    m.trackEndNotified = true
+    m.tcpTask.sendPacket = {
+        opcode: protocol.Opcode.event,
+        payload: {
+            generationTime: utils.getUnixTimestampMs(m.dateTracker),
+            event: {
+                type: 1,
+                item: { url: m.currentMediaUrl }
+            }
+        }
+    }
 end sub
 
 sub onPositionChanged(event as object)
