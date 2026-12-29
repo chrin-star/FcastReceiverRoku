@@ -127,57 +127,52 @@ function chooseCandidate(results as object, title as string, artist, album, dura
 
     best = invalid
     bestScore = -1
-    exactTitleCount = 0
     for each item in results
         if item.trackName = invalid then continue for
         if normalizeText(item.trackName) <> wantedTitle then continue for
-        exactTitleCount = exactTitleCount + 1
 
-        score = 10
         candidateArtist = ""
         candidateAlbum = ""
         if item.artistName <> invalid then candidateArtist = normalizeText(item.artistName)
         if item.albumName <> invalid then candidateAlbum = normalizeText(item.albumName)
 
+        score = 100
         if wantedArtist <> ""
             if candidateArtist = wantedArtist
-                score = score + 8
+                score = score + 30
+            else if candidateArtist <> "" and (Instr(1, candidateArtist, wantedArtist) > 0 or Instr(1, wantedArtist, candidateArtist) > 0)
+                score = score + 12
             else
                 continue for
             end if
         end if
 
-        if wantedAlbum <> "" and candidateAlbum = wantedAlbum then score = score + 3
+        if wantedAlbum <> "" and candidateAlbum = wantedAlbum then score = score + 8
 
-        ' A different track with the same title must not win merely because
-        ' LRCLIB returned it first. When duration is known, reject candidates
-        ' outside a narrow tolerance instead of applying a weak score penalty.
+        ' Only use duration as a discriminator when it came from track metadata.
+        ' The Roku Player duration can describe a stream/container and may not
+        ' be the exact source track duration, so callers should leave it unset
+        ' unless the sender supplied it.
         if duration <> invalid and duration > 0 and item.duration <> invalid
             difference = Abs(item.duration - duration)
-            if difference > 8 then continue for
-            if difference <= 2
-                score = score + 6
+            if difference <= 3
+                score = score + 20
+            else if difference <= 12
+                score = score + 8
+            else if difference <= 30
+                score = score - 5
             else
-                score = score + 2
+                continue for
             end if
-        else if duration <> invalid and duration > 0 and item.duration = invalid
-            continue for
         end if
 
+        ' LRCLIB search results are relevance ordered. Keep the first result
+        ' when metadata is sparse rather than rejecting every duplicate title.
         if score > bestScore
             best = item
             bestScore = score
-        else if score = bestScore
-            ' Two equally plausible versions are ambiguous: show no lyrics.
-            best = invalid
         end if
     end for
-
-    ' Metrolist commonly sends only the title. Without artist or duration,
-    ' accept a title-only result only if LRCLIB has exactly one exact-title match.
-    if wantedArtist = "" and (duration = invalid or duration = 0) and exactTitleCount > 1
-        return invalid
-    end if
     return best
 end function
 
