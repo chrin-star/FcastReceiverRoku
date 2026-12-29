@@ -218,7 +218,7 @@ function parseSyncedLyrics(source as string) as object
     normalized = source.Replace(Chr(13), "")
     rawLines = normalized.Split(Chr(10))
     for each rawLine in rawLines
-        line = trimWhitespace(rawLine)
+        line = trimLyricWhitespace(rawLine)
         if line = "" then continue for
 
         timestamps = []
@@ -238,7 +238,7 @@ function parseSyncedLyrics(source as string) as object
                     if timestamp >= 0 then timestamps.Push(timestamp)
                 end if
             end if
-            remaining = trimWhitespace(Mid(remaining, closing + 1))
+            remaining = trimLyricWhitespace(Mid(remaining, closing + 1))
         end while
 
         if remaining <> "" and timestamps.Count() > 0
@@ -285,6 +285,25 @@ sub updateSyncedLyrics(position)
     if displayText = "" then displayText = "♪"
     m.lyricsText.text = displayText
 end sub
+
+
+function trimLyricWhitespace(value as string) as string
+    if value = invalid then return ""
+    first = 1
+    last = Len(value)
+    while first <= last
+        character = Mid(value, first, 1)
+        if character <> " " and character <> Chr(9) and character <> Chr(10) and character <> Chr(13) then exit while
+        first = first + 1
+    end while
+    while last >= first
+        character = Mid(value, last, 1)
+        if character <> " " and character <> Chr(9) and character <> Chr(10) and character <> Chr(13) then exit while
+        last = last - 1
+    end while
+    if last < first then return ""
+    return Mid(value, first, last - first + 1)
+end function
 
 sub onArtworkLoadStatusChanged()
     if m.artwork.loadStatus = "failed" and m.artwork.uri <> "pkg:/images/logo.png"
