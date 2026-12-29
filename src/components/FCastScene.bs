@@ -19,6 +19,23 @@ sub init()
     m.elapsedTime = m.top.findNode("ElapsedTime")
     m.durationTime = m.top.findNode("DurationTime")
     m.playPauseIcon = m.top.findNode("PlayPauseIcon")
+    m.lyricsUi = m.top.findNode("LyricsUI")
+    m.lyricsTitle = m.top.findNode("LyricsTrackTitle")
+    m.lyricsArtist = m.top.findNode("LyricsTrackArtist")
+    m.lyricsText = m.top.findNode("LyricsText")
+    m.lyricsRequestId = 0
+    m.lyricsTask = invalid
+    m.lyricsResult = invalid
+    m.currentMetadata = invalid
+    m.lyricsLoadRequested = false
+    m.lyricsLines = []
+    m.lyricsOriginalLines = []
+    m.lyricsTranslatedLines = []
+    m.lyricsShowingTranslation = false
+    m.lyricsActiveIndex = -1
+    m.lyricsIsSynced = false
+    m.lyricsArtistOptions = []
+    m.lyricsCandidateIndex = 0
 
     m.busyspinner = m.top.findNode("Spinner")
     m.busyspinner.poster.observeField("loadStatus", "showspinner")
@@ -57,6 +74,14 @@ sub onPayloadReceived()
     if opcode = protocol.Opcode.play then
         if payload = invalid then return
         m.currentMediaUrl = payload.url
+        m.currentMetadata = payload.metadata
+
+        ' Lyrics lookup is opt-in. Never open an external network request while
+        ' the audio stream and artwork are starting.
+        if m.lyricsTask <> invalid then m.lyricsTask.control = "STOP"
+        m.lyricsRequestId = m.lyricsRequestId + 1
+        m.lyricsLoadRequested = false
+
         mime = payload.container
         playTime = payload.starttime
         if playTime = invalid then playTime = payload.time
@@ -69,7 +94,20 @@ sub onPayloadReceived()
         })
         if content = invalid then return
 
+        ' Start playback before launching the optional lyrics lookup.
+        ' Lyrics must never delay or interrupt the audio path.
         updateNowPlaying(payload.metadata)
+        m.lyricsUi.visible = false
+        m.lyricsLines = []
+        m.lyricsOriginalLines = []
+        m.lyricsTranslatedLines = []
+        m.lyricsShowingTranslation = false
+        m.lyricsActiveIndex = -1
+        m.lyricsIsSynced = false
+        m.lyricsResult = invalid
+        m.lyricsTitle.text = "Letras"
+        m.lyricsArtist.text = ""
+        m.lyricsText.text = "Pulsa ↓ para buscar las letras de esta canción."
         m.progressFill.width = 0
         m.elapsedTime.text = "0:00"
         m.durationTime.text = "0:00"
@@ -87,6 +125,11 @@ sub onPayloadReceived()
         m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
     else if opcode = protocol.Opcode.stop then
         m.player.control = "stop"
+        m.lyricsUi.visible = false
+        m.lyricsRequestId = m.lyricsRequestId + 1
+        m.lyricsLoadRequested = false
+        if m.lyricsTask <> invalid then m.lyricsTask.control = "STOP"
+        m.currentMetadata = invalid
         m.nowPlayingUi.visible = false
         m.homeUi.visible = true
     else if opcode = protocol.Opcode.seek then
@@ -115,6 +158,225 @@ sub updateNowPlaying(metadata as object)
     end if
 end sub
 
+sub requestLyrics(metadata as object)
+    if m.lyricsLoadRequested then return
+    m.lyricsLoadRequested = true
+
+    m.lyricsRequestId = m.lyricsRequestId + 1
+    m.lyricsResult = invalid
+    m.lyricsTitle.text = "Buscando letras..."
+    m.lyricsArtist.text = ""
+    m.lyricsText.text = "Buscando letras para esta canción..."
+
+    if m.lyricsTask <> invalid then m.lyricsTask.control = "STOP"
+
+    title = ""
+    if metadata <> invalid and type(metadata) = "roAssociativeArray"
+        if metadata.title <> invalid then title = metadata.title
+    end if
+
+    if title = ""
+        m.lyricsTitle.text = "No hay información de la canción"
+        m.lyricsText.text = "Metrolist no envió el título necesario para buscar las letras."
+        return
+    end if
+
+    m.lyricsTask = CreateObject("roSGNode", "LyricsLookupTask")
+    m.top.appendChild(m.lyricsTask)
+    m.lyricsTask.observeField("result", "onLyricsResult")
+    m.lyricsTask.trackTitle = title
+    if metadata <> invalid and type(metadata) = "roAssociativeArray"
+        if metadata.artist <> invalid then m.lyricsTask.trackArtist = metadata.artist
+        if metadata.album <> invalid then m.lyricsTask.trackAlbum = metadata.album
+        if metadata.duration <> invalid then m.lyricsTask.trackDuration = int(metadata.duration)
+        if metadata.durationMs <> invalid then m.lyricsTask.trackDuration = int(metadata.durationMs / 1000)
+    end if
+    ' Do not substitute the Roku stream duration: it may differ from the
+    ' source track and incorrectly reject a valid lyrics match.
+    m.lyricsTask.requestId = m.lyricsRequestId
+    m.lyricsTask.control = "RUN"
+end sub
+
+sub onLyricsResult(event as object)
+    result = event.GetData()
+    if result = invalid then return
+    if result.requestId <> m.lyricsRequestId then return
+
+    m.lyricsResult = result
+    if result.status = "ok"
+        if result.koreanFontPath <> invalid
+            koreanFont = CreateObject("roSGNode", "Font")
+            koreanFont.uri = result.koreanFontPath
+            koreanFont.size = 30
+            m.lyricsText.font = koreanFont
+        end if
+        m.lyricsTitle.text = result.title
+        m.lyricsArtist.text = ""
+        if result.artist <> invalid and result.artist <> ""
+            m.lyricsArtist.text = result.artist
+        end if
+
+        m.lyricsIsSynced = false
+        if result.synced = true then m.lyricsIsSynced = true
+        m.lyricsOriginalLines = []
+        m.lyricsTranslatedLines = []
+        m.lyricsShowingTranslation = result.translatedLyrics <> invalid and trimLyricWhitespace(result.translatedLyrics) <> ""
+        m.lyricsActiveIndex = -999
+
+        if m.lyricsIsSynced
+            m.lyricsOriginalLines = parseSyncedLyrics(result.lyrics)
+            if m.lyricsShowingTranslation
+                m.lyricsTranslatedLines = parseSyncedLyrics(result.translatedLyrics)
+            end if
+            if m.lyricsShowingTranslation and m.lyricsTranslatedLines.Count() = m.lyricsOriginalLines.Count()
+                m.lyricsLines = m.lyricsTranslatedLines
+            else
+                m.lyricsShowingTranslation = false
+                m.lyricsLines = m.lyricsOriginalLines
+            end if
+        end if
+
+        if m.lyricsIsSynced and m.lyricsLines.Count() > 0
+            updateSyncedLyrics(m.player.position)
+        else
+            m.lyricsIsSynced = false
+            if m.lyricsShowingTranslation
+                m.lyricsText.text = result.translatedLyrics
+            else
+                m.lyricsText.text = result.lyrics
+            end if
+        end if
+    else if result.status = "ambiguous"
+        m.lyricsTitle.text = result.title
+        m.lyricsArtist.text = "Hay varias versiones con este título"
+        m.lyricsArtistOptions = []
+        if result.artistOptions <> invalid then m.lyricsArtistOptions = result.artistOptions
+        m.lyricsCandidateIndex = 0
+        showAmbiguousArtistChoices()
+    else if result.status = "notfound"
+        m.lyricsTitle.text = result.title
+        m.lyricsArtist.text = ""
+        m.lyricsText.text = "No se encontraron letras para esta canción."
+    else
+        m.lyricsTitle.text = result.title
+        m.lyricsArtist.text = ""
+        m.lyricsText.text = "No se pudieron cargar las letras. Comprueba la conexión e inténtalo con otra canción."
+    end if
+end sub
+
+
+sub showAmbiguousArtistChoices()
+    if m.lyricsArtistOptions = invalid or m.lyricsArtistOptions.Count() = 0
+        m.lyricsText.text = "Hay varias versiones, pero no pude mostrar la lista de artistas."
+        return
+    end if
+
+    display = "No pude confirmar el artista. Elige la versión correcta con ↑ / ↓ y pulsa OK:\n\n"
+    for i = 0 to m.lyricsArtistOptions.Count() - 1
+        prefix = "     "
+        if i = m.lyricsCandidateIndex then prefix = "▶  "
+        display = display + prefix + m.lyricsArtistOptions[i] + Chr(10)
+    end for
+    display = display + Chr(10) + "Así evitaré mostrar una letra de otra canción."
+    m.lyricsText.text = display
+end sub
+
+
+' Parse LRC timestamps into seconds. Supports multiple timestamps on one lyric line.
+function parseSyncedLyrics(source as string) as object
+    parsed = []
+    if source = invalid then return parsed
+
+    normalized = source.Replace(Chr(13), "")
+    rawLines = normalized.Split(Chr(10))
+    for each rawLine in rawLines
+        line = trimLyricWhitespace(rawLine)
+        if line = "" then continue for
+
+        timestamps = []
+        remaining = line
+        while Left(remaining, 1) = "["
+            closing = Instr(1, remaining, "]")
+            if closing = 0 then exit while
+
+            token = Mid(remaining, 2, closing - 2)
+            colon = Instr(1, token, ":")
+            if colon > 1
+                minuteText = Left(token, colon - 1)
+                secondsText = Mid(token, colon + 1)
+                firstCode = Asc(Left(minuteText, 1))
+                if firstCode >= 48 and firstCode <= 57
+                    timestamp = (Val(minuteText) * 60) + Val(secondsText)
+                    if timestamp >= 0 then timestamps.Push(timestamp)
+                end if
+            end if
+            remaining = trimLyricWhitespace(Mid(remaining, closing + 1))
+        end while
+
+        if remaining <> "" and timestamps.Count() > 0
+            for each timestamp in timestamps
+                parsed.Push({ time: timestamp, text: remaining })
+            end for
+        end if
+    end for
+    return parsed
+end function
+
+' Render a short moving window around the active lyric so the screen follows
+' playback instead of displaying the entire LRC file as untimed text.
+sub updateSyncedLyrics(position)
+    if m.lyricsLines = invalid or m.lyricsLines.Count() = 0 then return
+    if position = invalid then position = 0
+
+    activeIndex = -1
+    for i = 0 to m.lyricsLines.Count() - 1
+        if m.lyricsLines[i].time <= position
+            activeIndex = i
+        else
+            exit for
+        end if
+    end for
+
+    if activeIndex = m.lyricsActiveIndex then return
+    m.lyricsActiveIndex = activeIndex
+
+    firstIndex = activeIndex - 1
+    if firstIndex < 0 then firstIndex = 0
+    lastIndex = activeIndex + 2
+    if activeIndex < 0 then lastIndex = 2
+    if lastIndex > m.lyricsLines.Count() - 1 then lastIndex = m.lyricsLines.Count() - 1
+
+    displayText = ""
+    for i = firstIndex to lastIndex
+        prefix = "   "
+        if i = activeIndex then prefix = "▶  "
+        if displayText <> "" then displayText = displayText + Chr(10) + Chr(10)
+        displayText = displayText + prefix + m.lyricsLines[i].text
+    end for
+
+    if displayText = "" then displayText = "♪"
+    m.lyricsText.text = displayText
+end sub
+
+
+function trimLyricWhitespace(value as string) as string
+    if value = invalid then return ""
+    first = 1
+    last = Len(value)
+    while first <= last
+        character = Mid(value, first, 1)
+        if character <> " " and character <> Chr(9) and character <> Chr(10) and character <> Chr(13) then exit while
+        first = first + 1
+    end while
+    while last >= first
+        character = Mid(value, last, 1)
+        if character <> " " and character <> Chr(9) and character <> Chr(10) and character <> Chr(13) then exit while
+        last = last - 1
+    end while
+    if last < first then return ""
+    return Mid(value, first, last - first + 1)
+end function
+
 sub onArtworkLoadStatusChanged()
     if m.artwork.loadStatus = "failed" and m.artwork.uri <> "pkg:/images/logo.png"
         m.artwork.uri = "pkg:/images/logo.png"
@@ -141,7 +403,10 @@ sub onPlayerStateChanged(event as object)
 end sub
 
 sub onPositionChanged(event as object)
-    updateProgress(event.GetData(), m.player.duration)
+    position = event.GetData()
+    updateProgress(position, m.player.duration)
+    ' Keep lyric rendering out of the player path unless the user opened the panel.
+    if m.lyricsUi.visible and m.lyricsIsSynced then updateSyncedLyrics(position)
 end sub
 
 sub onDurationChanged(event as object)
@@ -184,6 +449,79 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+
+    if (key = "back" or key = "Back") and m.lyricsUi.visible
+        m.lyricsUi.visible = false
+        m.lyricsText.setFocus(false)
+        m.player.setFocus(false)
+        m.top.setFocus(true)
+        return true
+    end if
+
+    if key = "down" and m.nowPlayingUi.visible and not m.lyricsUi.visible
+        m.lyricsUi.visible = not m.lyricsUi.visible
+        if m.lyricsUi.visible
+            ' Keep remote key events on the Scene, not the Player or text node.
+            m.player.setFocus(false)
+            m.lyricsText.setFocus(false)
+            if m.lyricsIsSynced
+                updateSyncedLyrics(m.player.position)
+            else if not m.lyricsLoadRequested
+                requestLyrics(m.currentMetadata)
+            end if
+            m.top.setFocus(true)
+        end if
+        return true
+    end if
+
+    if m.lyricsUi.visible
+        if m.lyricsResult <> invalid and m.lyricsResult.status = "ambiguous"
+            optionCount = m.lyricsArtistOptions.Count()
+            if optionCount > 0
+                if key = "up"
+                    m.lyricsCandidateIndex = m.lyricsCandidateIndex - 1
+                    if m.lyricsCandidateIndex < 0 then m.lyricsCandidateIndex = optionCount - 1
+                    showAmbiguousArtistChoices()
+                    return true
+                else if key = "down"
+                    m.lyricsCandidateIndex = (m.lyricsCandidateIndex + 1) mod optionCount
+                    showAmbiguousArtistChoices()
+                    return true
+                else if key = "OK" or key = "play"
+                    selectedArtist = m.lyricsArtistOptions[m.lyricsCandidateIndex]
+                    if m.currentMetadata = invalid then m.currentMetadata = {}
+                    m.currentMetadata.artist = selectedArtist
+                    m.lyricsLoadRequested = false
+                    requestLyrics(m.currentMetadata)
+                    return true
+                end if
+            end if
+            return true
+        end if
+
+        if key = "right" and m.lyricsResult <> invalid and m.lyricsResult.translatedLyrics <> invalid
+            m.lyricsShowingTranslation = true
+            if m.lyricsIsSynced and m.lyricsTranslatedLines.Count() = m.lyricsOriginalLines.Count()
+                m.lyricsLines = m.lyricsTranslatedLines
+                m.lyricsActiveIndex = -999
+                updateSyncedLyrics(m.player.position)
+            else
+                m.lyricsText.text = m.lyricsResult.translatedLyrics
+            end if
+            return true
+        else if key = "left" and m.lyricsResult <> invalid
+            m.lyricsShowingTranslation = false
+            if m.lyricsIsSynced
+                m.lyricsLines = m.lyricsOriginalLines
+                m.lyricsActiveIndex = -999
+                updateSyncedLyrics(m.player.position)
+            else
+                m.lyricsText.text = m.lyricsResult.lyrics
+            end if
+            return true
+        end if
+        return true
+    end if
 
     if key = "back" and m.nowPlayingUi.visible
         m.player.control = "stop"
