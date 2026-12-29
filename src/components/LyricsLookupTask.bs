@@ -54,19 +54,30 @@ sub lookupLyrics()
         return
     end if
 
-    lyrics = selected.syncedLyrics
-    if lyrics = invalid or trimWhitespace(lyrics) = "" then lyrics = selected.plainLyrics
+    syncedLyrics = selected.syncedLyrics
+    plainLyrics = selected.plainLyrics
+    hasSyncedLyrics = syncedLyrics <> invalid and trimWhitespace(syncedLyrics) <> ""
 
-    if lyrics = invalid or trimWhitespace(lyrics) = "" or selected.instrumental = true
+    if selected.instrumental = true or (not hasSyncedLyrics and (plainLyrics = invalid or trimWhitespace(plainLyrics) = ""))
         m.top.result = { requestId: requestId, status: "notfound", title: title }
         return
+    end if
+
+    ' Keep LRCLIB timestamps intact. The scene uses them against the Roku player's
+    ' position field to show the current line. Plain lyrics remain a safe fallback.
+    if hasSyncedLyrics
+        lyrics = syncedLyrics
+    else
+        lyrics = cleanLyrics(plainLyrics)
     end if
 
     m.top.result = {
         requestId: requestId,
         status: "ok",
         title: title,
-        lyrics: cleanLyrics(lyrics)
+        artist: selected.artistName,
+        lyrics: lyrics,
+        synced: hasSyncedLyrics
     }
 end sub
 
@@ -74,7 +85,7 @@ function fetchLyrics(url as string) as object
     transfer = CreateObject("roUrlTransfer")
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
-    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.13 (https://github.com/chrin-star/FcastReceiverRoku)")
+    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.15 (https://github.com/chrin-star/FcastReceiverRoku)")
     transfer.SetUrl(url)
     body = transfer.GetToString()
     return { body: body, statusCode: transfer.GetResponseCode() }
