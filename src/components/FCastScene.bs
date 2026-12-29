@@ -28,6 +28,9 @@ sub init()
     m.currentMetadata = invalid
     m.lyricsLoadRequested = false
     m.lyricsLines = []
+    m.lyricsOriginalLines = []
+    m.lyricsTranslatedLines = []
+    m.lyricsShowingTranslation = false
     m.lyricsActiveIndex = -1
     m.lyricsIsSynced = false
 
@@ -93,6 +96,9 @@ sub onPayloadReceived()
         updateNowPlaying(payload.metadata)
         m.lyricsUi.visible = false
         m.lyricsLines = []
+        m.lyricsOriginalLines = []
+        m.lyricsTranslatedLines = []
+        m.lyricsShowingTranslation = false
         m.lyricsActiveIndex = -1
         m.lyricsIsSynced = false
         m.lyricsResult = invalid
@@ -203,19 +209,38 @@ sub onLyricsResult(event as object)
 
         m.lyricsIsSynced = false
         if result.synced = true then m.lyricsIsSynced = true
-        m.lyricsLines = []
+        m.lyricsOriginalLines = []
+        m.lyricsTranslatedLines = []
+        m.lyricsShowingTranslation = result.translatedLyrics <> invalid and trimLyricWhitespace(result.translatedLyrics) <> ""
         m.lyricsActiveIndex = -999
 
         if m.lyricsIsSynced
-            m.lyricsLines = parseSyncedLyrics(result.lyrics)
+            m.lyricsOriginalLines = parseSyncedLyrics(result.lyrics)
+            if m.lyricsShowingTranslation
+                m.lyricsTranslatedLines = parseSyncedLyrics(result.translatedLyrics)
+            end if
+            if m.lyricsShowingTranslation and m.lyricsTranslatedLines.Count() = m.lyricsOriginalLines.Count()
+                m.lyricsLines = m.lyricsTranslatedLines
+            else
+                m.lyricsShowingTranslation = false
+                m.lyricsLines = m.lyricsOriginalLines
+            end if
         end if
 
         if m.lyricsIsSynced and m.lyricsLines.Count() > 0
             updateSyncedLyrics(m.player.position)
         else
             m.lyricsIsSynced = false
-            m.lyricsText.text = result.lyrics
+            if m.lyricsShowingTranslation
+                m.lyricsText.text = result.translatedLyrics
+            else
+                m.lyricsText.text = result.lyrics
+            end if
         end if
+    else if result.status = "ambiguous"
+        m.lyricsTitle.text = result.title
+        m.lyricsArtist.text = "Hay varias versiones con este título"
+        m.lyricsText.text = "No pude confirmar el artista de esta canción. Encontré estas versiones: " + result.artists + ". Para evitar mostrar una letra equivocada, no elegí ninguna."
     else if result.status = "notfound"
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
@@ -412,7 +437,30 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
 
-    if m.lyricsUi.visible then return true
+    if m.lyricsUi.visible
+        if key = "right" and m.lyricsResult <> invalid and m.lyricsResult.translatedLyrics <> invalid
+            m.lyricsShowingTranslation = true
+            if m.lyricsIsSynced and m.lyricsTranslatedLines.Count() = m.lyricsOriginalLines.Count()
+                m.lyricsLines = m.lyricsTranslatedLines
+                m.lyricsActiveIndex = -999
+                updateSyncedLyrics(m.player.position)
+            else
+                m.lyricsText.text = m.lyricsResult.translatedLyrics
+            end if
+            return true
+        else if key = "left" and m.lyricsResult <> invalid
+            m.lyricsShowingTranslation = false
+            if m.lyricsIsSynced
+                m.lyricsLines = m.lyricsOriginalLines
+                m.lyricsActiveIndex = -999
+                updateSyncedLyrics(m.player.position)
+            else
+                m.lyricsText.text = m.lyricsResult.lyrics
+            end if
+            return true
+        end if
+        return true
+    end if
 
     if key = "back" and m.nowPlayingUi.visible
         m.player.control = "stop"
