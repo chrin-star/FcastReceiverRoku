@@ -22,6 +22,7 @@ namespace protocol
 		subscribeEvent
 		unsubscribeEvent
 		event
+		previousTrack = 20
 	end enum
 
 	class FCastMessage
