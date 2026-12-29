@@ -396,7 +396,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
 
-    if (key = "options" or key = "*") and m.nowPlayingUi.visible
+    if key = "down" and m.nowPlayingUi.visible
         m.lyricsUi.visible = not m.lyricsUi.visible
         if m.lyricsUi.visible
             if m.lyricsIsSynced
