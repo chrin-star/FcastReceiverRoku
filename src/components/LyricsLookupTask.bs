@@ -216,11 +216,13 @@ function translateLyrics(source as string, synced as boolean) as dynamic
     end for
 
     translated = []
+    maxChunkLines = 3
+    if lang = "ko%7Ces" then maxChunkLines = 1
     index = 0
     while index < texts.Count()
         chunk = ""
         chunkCount = 0
-        while index + chunkCount < texts.Count() and chunkCount < 3
+        while index + chunkCount < texts.Count() and chunkCount < maxChunkLines
             candidate = texts[index + chunkCount]
             if candidate <> "" and Len(candidate) > 140 then return invalid
             if chunk <> "" then chunk = chunk + Chr(10)
