@@ -2,6 +2,9 @@
 <component name="LyricsLookupTask" extends="Task">
     <interface>
         <field id="trackTitle" type="string" />
+        <field id="trackArtist" type="string" />
+        <field id="trackAlbum" type="string" />
+        <field id="trackDuration" type="integer" />
         <field id="requestId" type="integer" />
         <field id="result" type="assocarray" />
     </interface>
