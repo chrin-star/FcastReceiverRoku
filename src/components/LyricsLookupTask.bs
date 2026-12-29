@@ -49,9 +49,20 @@ sub lookupLyrics()
             if results <> invalid and type(results) = "roArray"
                 selected = chooseCandidate(results, title, artist, album, duration)
                 if selected = invalid and (artist = invalid or trimWhitespace(artist) = "")
-                    ambiguousArtists = findAmbiguousArtists(results, title)
-                    if ambiguousArtists <> ""
-                        m.top.result = { requestId: requestId, status: "ambiguous", title: title, artists: ambiguousArtists }
+                    ambiguousOptions = findAmbiguousArtistOptions(results, title)
+                    if ambiguousOptions.Count() > 1
+                        ambiguousArtists = ""
+                        for each option in ambiguousOptions
+                            if ambiguousArtists <> "" then ambiguousArtists = ambiguousArtists + " / "
+                            ambiguousArtists = ambiguousArtists + option
+                        end for
+                        m.top.result = {
+                            requestId: requestId,
+                            status: "ambiguous",
+                            title: title,
+                            artists: ambiguousArtists,
+                            artistOptions: ambiguousOptions
+                        }
                         return
                     end if
                 end if
@@ -160,7 +171,7 @@ function ensureKoreanFont() as dynamic
     return invalid
 end function
 
-function findAmbiguousArtists(results as object, title as string) as string
+function findAmbiguousArtistOptions(results as object, title as string) as object
     wantedTitle = normalizeText(title)
     found = []
     for each item in results
@@ -175,6 +186,11 @@ function findAmbiguousArtists(results as object, title as string) as string
         if not exists then found.Push(artistName)
         if found.Count() >= 5 then exit for
     end for
+    return found
+end function
+
+function findAmbiguousArtists(results as object, title as string) as string
+    found = findAmbiguousArtistOptions(results, title)
     if found.Count() < 2 then return ""
     output = ""
     for each artistName in found
