@@ -78,6 +78,7 @@ sub onPayloadReceived()
         m.durationTime.text = "0:00"
         m.player.content = content
         m.homeUi.visible = false
+        m.lyricsUi.visible = false
         m.nowPlayingUi.visible = true
         m.player.visible = true
         m.player.control = "play"
