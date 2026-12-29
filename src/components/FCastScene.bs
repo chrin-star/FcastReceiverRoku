@@ -183,9 +183,10 @@ sub onLyricsResult(event as object)
             m.lyricsArtist.text = result.artist
         end if
 
-        m.lyricsIsSynced = result.synced = true
+        m.lyricsIsSynced = false
+        if result.synced = true then m.lyricsIsSynced = true
         m.lyricsLines = []
-        m.lyricsActiveIndex = -1
+        m.lyricsActiveIndex = -999
 
         if m.lyricsIsSynced
             m.lyricsLines = parseSyncedLyrics(result.lyrics)
