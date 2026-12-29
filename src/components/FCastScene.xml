@@ -153,7 +153,7 @@
                 vertAlign="top"
                 horizAlign="left"
             />
-            <Label text="BACK  ·  Volver al reproductor" translation="[120,628]" width="1040" height="26" horizAlign="center" font="font:SmallSystemFont" color="#8EDCFF" />
+            <Label text="← Original   ·   → Español   ·   BACK Volver" translation="[120,628]" width="1040" height="26" horizAlign="center" font="font:SmallSystemFont" color="#8EDCFF" />
         </Group>
 
         <Group id="HomeUI">
