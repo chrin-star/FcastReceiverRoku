@@ -18,6 +18,13 @@ sub init()
     m.elapsedTime = m.top.findNode("ElapsedTime")
     m.durationTime = m.top.findNode("DurationTime")
     m.playPauseIcon = m.top.findNode("PlayPauseIcon")
+    m.lyricsUi = m.top.findNode("LyricsUI")
+    m.lyricsTitle = m.top.findNode("LyricsTrackTitle")
+    m.lyricsArtist = m.top.findNode("LyricsTrackArtist")
+    m.lyricsText = m.top.findNode("LyricsText")
+    m.lyricsRequestId = 0
+    m.lyricsTask = invalid
+    m.lyricsResult = invalid
 
     m.busyspinner = m.top.findNode("Spinner")
     m.busyspinner.poster.observeField("loadStatus", "showspinner")
@@ -69,6 +76,8 @@ sub onPayloadReceived()
         if content = invalid then return
 
         updateNowPlaying(payload.metadata)
+        requestLyrics(payload.metadata)
+        m.lyricsUi.visible = false
         m.progressFill.width = 0
         m.elapsedTime.text = "0:00"
         m.durationTime.text = "0:00"
@@ -86,6 +95,7 @@ sub onPayloadReceived()
         m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
     else if opcode = protocol.Opcode.stop then
         m.player.control = "stop"
+        m.lyricsUi.visible = false
         m.nowPlayingUi.visible = false
         m.homeUi.visible = true
     else if opcode = protocol.Opcode.seek then
@@ -111,6 +121,55 @@ sub updateNowPlaying(metadata as object)
         m.artwork.uri = metadata.thumbnailUrl
     else if metadata.artworkUrl <> invalid and metadata.artworkUrl <> "" then
         m.artwork.uri = metadata.artworkUrl
+    end if
+end sub
+
+sub requestLyrics(metadata as object)
+    m.lyricsRequestId = m.lyricsRequestId + 1
+    m.lyricsResult = invalid
+    m.lyricsTitle.text = "Buscando letras..."
+    m.lyricsArtist.text = ""
+    m.lyricsText.text = "Buscando letras para esta canción..."
+
+    if m.lyricsTask <> invalid then m.lyricsTask.control = "STOP"
+
+    title = ""
+    if metadata <> invalid and type(metadata) = "roAssociativeArray"
+        if metadata.title <> invalid then title = metadata.title
+    end if
+
+    if title = ""
+        m.lyricsTitle.text = "No hay información de la canción"
+        m.lyricsText.text = "Metrolist no envió el título necesario para buscar las letras."
+        return
+    end if
+
+    m.lyricsTask = CreateObject("roSGNode", "LyricsLookupTask")
+    m.top.appendChild(m.lyricsTask)
+    m.lyricsTask.observeField("result", "onLyricsResult")
+    m.lyricsTask.trackTitle = title
+    m.lyricsTask.requestId = m.lyricsRequestId
+    m.lyricsTask.control = "RUN"
+end sub
+
+sub onLyricsResult(event as object)
+    result = event.GetData()
+    if result = invalid then return
+    if result.requestId <> m.lyricsRequestId then return
+
+    m.lyricsResult = result
+    if result.status = "ok"
+        m.lyricsTitle.text = result.title
+        m.lyricsArtist.text = ""
+        m.lyricsText.text = result.lyrics
+    else if result.status = "notfound"
+        m.lyricsTitle.text = result.title
+        m.lyricsArtist.text = ""
+        m.lyricsText.text = "No se encontraron letras para esta canción."
+    else
+        m.lyricsTitle.text = result.title
+        m.lyricsArtist.text = ""
+        m.lyricsText.text = "No se pudieron cargar las letras. Comprueba la conexión e inténtalo con otra canción."
     end if
 end sub
 
@@ -175,6 +234,20 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+
+    if key = "back" and m.lyricsUi.visible
+        m.lyricsUi.visible = false
+        m.top.setFocus(true)
+        return true
+    end if
+
+    if (key = "options" or key = "*") and m.nowPlayingUi.visible
+        m.lyricsUi.visible = not m.lyricsUi.visible
+        if m.lyricsUi.visible then m.top.setFocus(true)
+        return true
+    end if
+
+    if m.lyricsUi.visible then return true
 
     if key = "back" and m.nowPlayingUi.visible
         m.player.control = "stop"
