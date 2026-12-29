@@ -89,6 +89,8 @@ sub lookupLyrics()
     end if
 
     translatedLyrics = translateLyrics(lyrics, hasSyncedLyrics)
+    koreanFontPath = invalid
+    if containsHangul(lyrics) then koreanFontPath = ensureKoreanFont()
     m.top.result = {
         requestId: requestId,
         status: "ok",
@@ -96,6 +98,7 @@ sub lookupLyrics()
         artist: selected.artistName,
         lyrics: lyrics,
         translatedLyrics: translatedLyrics,
+        koreanFontPath: koreanFontPath,
         synced: hasSyncedLyrics
     }
 end sub
@@ -125,6 +128,36 @@ function fetchLyrics(url as string) as object
     body = event.GetString()
     statusCode = event.GetResponseCode()
     return { body: body, statusCode: statusCode, timedOut: false }
+end function
+
+function containsHangul(source as string) as boolean
+    if source = invalid then return false
+    koreanRegex = CreateObject("roRegex", "[가-힣]", "")
+    if koreanRegex = invalid then return false
+    return koreanRegex.IsMatch(source)
+end function
+
+function ensureKoreanFont() as dynamic
+    filePath = "cachefs:/NotoSansKR-VF.ttf"
+    fs = CreateObject("roFileSystem")
+    if fs.Exists(filePath) then return filePath
+
+    transfer = CreateObject("roUrlTransfer")
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    transfer.SetUrl("https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/Variable/TTF/Subset/NotoSansKR-VF.ttf")
+    port = CreateObject("roMessagePort")
+    transfer.SetMessagePort(port)
+    if not transfer.AsyncGetToFile(filePath) then return invalid
+
+    event = wait(40000, port)
+    if event = invalid
+        transfer.AsyncCancel()
+        return invalid
+    end if
+    if event.GetResponseCode() <> 200 then return invalid
+    if fs.Exists(filePath) then return filePath
+    return invalid
 end function
 
 function findAmbiguousArtists(results as object, title as string) as string
