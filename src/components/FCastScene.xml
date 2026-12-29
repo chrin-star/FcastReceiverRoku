@@ -29,6 +29,7 @@
             <Label id="DurationTime" text="0:00" translation="[1068,449]" width="100" height="26" horizAlign="right" font="font:SmallSystemFont" color="#AABBCD" />
 
             <Group translation="[568,498]">
+                <Rectangle id="ControlFocus" translation="[172,0]" width="92" height="68" color="#8FCFF3" opacity="0.28" visible="false" />
                 <Group>
                     <Rectangle width="72" height="68" color="#1B2A3D" />
                     <Rectangle translation="[1,1]" width="70" height="66" color="#26394F" />
