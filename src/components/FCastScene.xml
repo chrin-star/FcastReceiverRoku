@@ -1,220 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="FCastScene" extends="Scene">
     <script type="text/brightscript" uri="pkg:/components/FCastScene.bs" />
-
     <children>
         <Rectangle id="Background" width="1280" height="720" color="#080D18" />
         <Player id="videoPlayback" width="1280" height="720" />
 
         <Group id="NowPlayingUI" visible="false">
-            <Rectangle width="1280" height="720" color="#080D14" />
+            <Rectangle width="1280" height="720" color="#0B1220" />
+            <Rectangle translation="[0,0]" width="1280" height="220" color="#111E30" opacity="0.62" />
+            <Rectangle translation="[0,620]" width="1280" height="100" color="#080F1B" opacity="0.55" />
 
-            <Label
-                text="FCast  /  AHORA SUENA"
-                translation="[112,82]"
-                width="500"
-                height="28"
-                font="font:SmallBoldSystemFont"
-                color="#78C8F5"
-            />
+            <Label text="FCast" translation="[112,82]" width="92" height="30" font="font:MediumBoldSystemFont" color="#F3F7FC" />
+            <Label text="/" translation="[210,82]" width="24" height="30" font="font:MediumSystemFont" color="#71869E" />
+            <Label text="AHORA SUENA" translation="[246,82]" width="280" height="30" font="font:MediumBoldSystemFont" color="#AFC3D8" />
 
-            <Rectangle translation="[104,162]" width="376" height="376" color="#14263A" />
-            <Poster
-                id="ArtworkPoster"
-                uri="pkg:/images/logo.png"
-                translation="[112,170]"
-                width="360"
-                height="360"
-                loadDisplayMode="scaleToFit"
-            />
+            <Rectangle translation="[101,160]" width="382" height="382" color="#24364B" opacity="0.85" />
+            <Rectangle translation="[106,165]" width="372" height="372" color="#52677E" opacity="0.42" />
+            <Poster id="ArtworkPoster" uri="pkg:/images/logo.png" translation="[112,171]" width="360" height="360" loadDisplayMode="scaleToFit" />
 
-            <Label
-                text="REPRODUCIENDO DESDE METROLIST"
-                translation="[548,178]"
-                width="620"
-                height="26"
-                font="font:SmallBoldSystemFont"
-                color="#78C8F5"
-            />
+            <Label text="REPRODUCIENDO DESDE METROLIST" translation="[548,176]" width="620" height="28" font="font:SmallBoldSystemFont" color="#8FCFF3" />
+            <Label id="TrackTitle" text="Reproduciendo" translation="[548,222]" width="620" height="100" font="font:LargeBoldSystemFont" color="#F4F7FC" wrap="true" maxLines="2" />
+            <Label id="TrackArtist" text="Audio enviado desde Metrolist" translation="[550,344]" width="610" height="38" font="font:MediumSystemFont" color="#AABBCD" wrap="true" maxLines="1" />
 
-            <Label
-                id="TrackTitle"
-                text="Reproduciendo"
-                translation="[548,226]"
-                width="620"
-                height="112"
-                font="font:LargeBoldSystemFont"
-                color="#F5F8FC"
-                wrap="true"
-                maxLines="2"
-            />
+            <Rectangle translation="[548,430]" width="620" height="7" color="#29384B" />
+            <Rectangle id="ProgressTrack" translation="[548,430]" width="620" height="7" color="#29384B" />
+            <Rectangle id="ProgressFill" translation="[548,430]" width="0" height="7" color="#A9DDF7" />
+            <Label id="ElapsedTime" text="0:00" translation="[548,449]" width="110" height="26" font="font:SmallSystemFont" color="#E0EAF4" />
+            <Label id="DurationTime" text="0:00" translation="[1068,449]" width="100" height="26" horizAlign="right" font="font:SmallSystemFont" color="#AABBCD" />
 
-            <Label
-                id="TrackArtist"
-                text="Audio enviado desde Metrolist"
-                translation="[550,345]"
-                width="610"
-                height="38"
-                font="font:MediumSystemFont"
-                color="#A9B8C8"
-                wrap="true"
-                maxLines="1"
-            />
-
-            <Rectangle
-                id="ProgressTrack"
-                translation="[548,430]"
-                width="620"
-                height="5"
-                color="#344353"
-            />
-            <Rectangle
-                id="ProgressFill"
-                translation="[548,430]"
-                width="0"
-                height="5"
-                color="#78C8F5"
-            />
-
-            <Label
-                id="ElapsedTime"
-                text="0:00"
-                translation="[548,447]"
-                width="110"
-                height="24"
-                font="font:SmallSystemFont"
-                color="#DCE7F1"
-            />
-            <Label
-                id="DurationTime"
-                text="0:00"
-                translation="[1068,447]"
-                width="100"
-                height="24"
-                horizAlign="right"
-                font="font:SmallSystemFont"
-                color="#A9B8C8"
-            />
-
-            <Group translation="[568,492]">
+            <Group translation="[568,498]">
                 <Group>
-                    <Rectangle width="72" height="68" color="#172B40" />
-                    <Label text="↶" translation="[0,5]" width="72" height="54" font="font:LargeBoldSystemFont" color="#DCEBFA" horizAlign="center" vertAlign="center" />
+                    <Rectangle width="72" height="68" color="#1B2A3D" />
+                    <Rectangle translation="[1,1]" width="70" height="66" color="#26394F" />
+                    <Poster uri="pkg:/images/player/rewind.png" translation="[18,17]" width="36" height="34" />
                 </Group>
                 <Group translation="[86,0]">
-                    <Rectangle width="72" height="68" color="#172B40" />
-                    <Label text="−10" translation="[0,13]" width="72" height="40" font="font:MediumBoldSystemFont" color="#DCEBFA" horizAlign="center" />
+                    <Rectangle width="72" height="68" color="#1B2A3D" />
+                    <Rectangle translation="[1,1]" width="70" height="66" color="#26394F" />
+                    <Poster uri="pkg:/images/player/minus10.png" translation="[17,17]" width="38" height="34" />
                 </Group>
                 <Group translation="[172,0]">
-                    <Rectangle width="92" height="68" color="#244765" />
+                    <Rectangle width="92" height="68" color="#52718D" />
+                    <Rectangle translation="[1,1]" width="90" height="66" color="#345675" />
                     <Poster id="PlayPauseIcon" uri="pkg:/images/player/pause.png" translation="[26,14]" width="40" height="40" />
                 </Group>
                 <Group translation="[268,0]">
-                    <Rectangle width="72" height="68" color="#172B40" />
-                    <Label text="+10" translation="[0,13]" width="72" height="40" font="font:MediumBoldSystemFont" color="#DCEBFA" horizAlign="center" />
+                    <Rectangle width="72" height="68" color="#1B2A3D" />
+                    <Rectangle translation="[1,1]" width="70" height="66" color="#26394F" />
+                    <Poster uri="pkg:/images/player/plus10.png" translation="[17,17]" width="38" height="34" />
                 </Group>
                 <Group translation="[354,0]">
-                    <Rectangle width="72" height="68" color="#172B40" />
-                    <Label text="↪" translation="[0,5]" width="72" height="54" font="font:LargeBoldSystemFont" color="#DCEBFA" horizAlign="center" vertAlign="center" />
+                    <Rectangle width="72" height="68" color="#1B2A3D" />
+                    <Rectangle translation="[1,1]" width="70" height="66" color="#26394F" />
+                    <Poster uri="pkg:/images/player/ff.png" translation="[18,17]" width="36" height="34" />
                 </Group>
             </Group>
 
-            <Group translation="[1030,502]">
-                <Rectangle width="138" height="52" color="#244765" />
-                <Label text="↓  LETRAS" translation="[0,12]" width="138" height="30" font="font:SmallBoldSystemFont" color="#F4FAFF" horizAlign="center" />
+            <Group translation="[1030,506]">
+                <Rectangle width="138" height="54" color="#52718D" />
+                <Rectangle translation="[1,1]" width="136" height="52" color="#345675" />
+                <Label text="↓  LETRAS" translation="[0,13]" width="138" height="30" font="font:SmallBoldSystemFont" color="#F3F8FC" horizAlign="center" />
             </Group>
 
-            <Label
-                id="ControlHint"
-                text="← Reiniciar   •   → Siguiente   •   OK Pausar   •   ↓ Letras"
-                translation="[548,590]"
-                width="620"
-                height="30"
-                horizAlign="center"
-                font="font:SmallSystemFont"
-                color="#91A5B8"
-                wrap="true"
-            />
+            <Label id="ControlHint" text="← Reiniciar     → Siguiente     OK Pausar / Reanudar" translation="[548,594]" width="620" height="30" horizAlign="center" font="font:SmallSystemFont" color="#9FB2C6" wrap="true" />
         </Group>
 
         <Group id="LyricsUI" visible="false">
-            <Rectangle width="1280" height="720" color="#07101D" />
-            <Rectangle translation="[68,38]" width="1144" height="644" color="#263F58" />
-            <Rectangle translation="[72,42]" width="1136" height="636" color="#0D1B2B" />
-            <Label text="LETRAS" translation="[118,82]" width="1044" height="42" font="font:LargeBoldSystemFont" color="#F1FAFF" />
-            <Label id="LyricsTrackTitle" text="Canción" translation="[120,132]" width="1040" height="38" font="font:MediumBoldSystemFont" color="#8EDCFF" />
-            <Label id="LyricsTrackArtist" text="" translation="[120,170]" width="1040" height="30" font="font:SmallSystemFont" color="#AFC5D8" />
-            <ScrollableText
-                id="LyricsText"
-                translation="[120,220]"
-                width="1040"
-                height="390"
-                font="font:MediumSystemFont"
-                color="#F4F8FC"
-                vertAlign="top"
-                horizAlign="left"
-            />
-            <Label text="↑↓ Elegir artista · OK Confirmar · ← Original · → Español · BACK Volver" translation="[120,628]" width="1040" height="26" horizAlign="center" font="font:SmallSystemFont" color="#8EDCFF" />
+            <Rectangle width="1280" height="720" color="#080F1B" />
+            <Rectangle translation="[68,38]" width="1144" height="644" color="#344B64" opacity="0.9" />
+            <Rectangle translation="[73,43]" width="1134" height="634" color="#101D2D" />
+            <Label text="LETRAS" translation="[118,82]" width="1044" height="42" font="font:LargeBoldSystemFont" color="#F1F7FC" />
+            <Label id="LyricsTrackTitle" text="Canción" translation="[120,132]" width="1040" height="38" font="font:MediumBoldSystemFont" color="#8FCFF3" />
+            <Label id="LyricsTrackArtist" text="" translation="[120,170]" width="1040" height="30" font="font:SmallSystemFont" color="#AFC2D5" />
+            <ScrollableText id="LyricsText" translation="[120,220]" width="1040" height="390" font="font:MediumSystemFont" color="#F2F6FA" vertAlign="top" horizAlign="left" />
+            <Label text="↑↓ Elegir artista · OK Confirmar · ← Original · → Español · BACK Volver" translation="[120,628]" width="1040" height="26" horizAlign="center" font="font:SmallSystemFont" color="#8FCFF3" />
         </Group>
 
         <Group id="HomeUI">
             <Group id="BrandSection" translation="[145,225]">
                 <Poster id="Logo" uri="pkg:/images/logo.png" width="210" height="122" />
-                <Label
-                    id="StatusLabel"
-                    text="Esperando una conexión"
-                    translation="[0,154]"
-                    width="390"
-                    horizAlign="left"
-                    font="font:MediumSystemFont"
-                    color="#E6EDF5"
-                />
-                <BusySpinner
-                    id="Spinner"
-                    translation="[0,202]"
-                    clockwise="false"
-                    uri="pkg:/images/busyspinner_hd.png"
-                    visible="false"
-                />
-                <Label
-                    text="Abre Metrolist y elige este receptor"
-                    translation="[0,250]"
-                    width="430"
-                    height="28"
-                    font="font:SmallSystemFont"
-                    color="#91A5B8"
-                />
+                <Label id="StatusLabel" text="Esperando una conexión" translation="[0,154]" width="390" horizAlign="left" font="font:MediumSystemFont" color="#E6EDF5" />
+                <BusySpinner id="Spinner" translation="[0,202]" clockwise="false" uri="pkg:/images/busyspinner_hd.png" visible="false" />
+                <Label text="Abre Metrolist y elige este receptor" translation="[0,250]" width="430" height="28" font="font:SmallSystemFont" color="#91A5B8" />
             </Group>
-
             <Group id="ConnectionBox" translation="[700,92]">
-                <Label
-                    text="CONECTAR DISPOSITIVO"
-                    width="450"
-                    translation="[0,0]"
-                    horizAlign="center"
-                    font="font:SmallBoldSystemFont"
-                    color="#78C8F5"
-                />
-                <Label
-                    text="Escanea el código desde una app compatible con FCast"
-                    width="450"
-                    height="44"
-                    translation="[0,42]"
-                    horizAlign="center"
-                    wrap="true"
-                    font="font:SmallSystemFont"
-                    color="#DCE6F0"
-                />
+                <Label text="CONECTAR DISPOSITIVO" width="450" translation="[0,0]" horizAlign="center" font="font:SmallBoldSystemFont" color="#8FCFF3" />
+                <Label text="Escanea el código desde una app compatible con FCast" width="450" height="44" translation="[0,42]" horizAlign="center" wrap="true" font="font:SmallSystemFont" color="#DCE6F0" />
                 <qrCode id="QRCode" width="190" height="190" translation="[130,105]" />
                 <Rectangle width="390" height="1" color="#344353" translation="[30,324]" />
-                <Label
-                    text="DIRECCIÓN DE CONEXIÓN"
-                    width="450"
-                    translation="[0,350]"
-                    horizAlign="center"
-                    font="font:SmallBoldSystemFont"
-                    color="#78C8F5"
-                />
+                <Label text="DIRECCIÓN DE CONEXIÓN" width="450" translation="[0,350]" horizAlign="center" font="font:SmallBoldSystemFont" color="#8FCFF3" />
                 <Label id="ipAddress" translation="[36,394]" width="245" height="28" font="font:MediumBoldSystemFont" color="#F2F6FA" />
                 <Label id="networkInterface" translation="[286,394]" width="150" height="28" horizAlign="right" font="font:SmallSystemFont" color="#A9B8C8" />
                 <Label text="Puerto TCP  46899" width="450" translation="[0,438]" horizAlign="center" font="font:SmallSystemFont" color="#A9B8C8" />
