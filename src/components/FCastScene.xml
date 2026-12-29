@@ -4,49 +4,35 @@
 
     <children>
         <Rectangle id="Background" width="1280" height="720" color="#080D14" />
-
         <Player id="videoPlayback" width="1280" height="720" />
 
         <Group id="NowPlayingUI" visible="false">
-            <!-- Deep navy backdrop with subtle layered panels -->
             <Rectangle width="1280" height="720" color="#080D18" />
-            <Rectangle translation="[56,38]" width="1168" height="644" color="#15243A" />
-            <Rectangle translation="[60,42]" width="1160" height="636" color="#0D1728" />
-            <Rectangle translation="[60,42]" width="1160" height="3" color="#35506E" />
 
-            <!-- Album artwork frame -->
-            <Rectangle translation="[137,132]" width="386" height="386" color="#263B56" />
-            <Rectangle translation="[142,137]" width="376" height="376" color="#070B12" />
             <Poster
                 id="ArtworkPoster"
                 uri="pkg:/images/logo.png"
-                translation="[150,145]"
+                translation="[112,164]"
                 width="360"
                 height="360"
                 loadDisplayMode="scaleToFit"
             />
-            <Rectangle translation="[150,515]" width="360" height="3" color="#4C83B8" />
 
-            <!-- Playback metadata -->
-            <Group translation="[590,142]">
-                <Rectangle width="286" height="38" color="#203B58" />
-                <Rectangle width="4" height="38" color="#69B8F2" />
-                <Label
-                    text="●  REPRODUCIENDO"
-                    translation="[16,7]"
-                    width="260"
-                    height="25"
-                    font="font:SmallBoldSystemFont"
-                    color="#DCEEFF"
-                />
-            </Group>
+            <Label
+                text="REPRODUCIENDO"
+                translation="[548,158]"
+                width="620"
+                height="30"
+                font="font:SmallBoldSystemFont"
+                color="#75C5FF"
+            />
 
             <Label
                 id="TrackTitle"
                 text="Reproduciendo"
-                translation="[590,220]"
-                width="590"
-                height="88"
+                translation="[548,220]"
+                width="620"
+                height="100"
                 font="font:LargeBoldSystemFont"
                 color="#F7FAFF"
                 wrap="true"
@@ -55,95 +41,75 @@
 
             <Label
                 id="TrackArtist"
-                text="Audio enviado desde Metrolist"
-                translation="[592,316]"
-                width="580"
+                text=""
+                translation="[550,326]"
+                width="610"
                 height="36"
                 font="font:MediumSystemFont"
-                color="#9FB5CC"
+                color="#A9BBD0"
                 wrap="true"
                 maxLines="1"
             />
 
-            <Rectangle translation="[590,380]" width="590" height="2" color="#26384D" />
-
-            <!-- Progress -->
             <Rectangle
                 id="ProgressTrack"
-                translation="[590,414]"
-                width="590"
-                height="7"
+                translation="[548,410]"
+                width="620"
+                height="5"
                 color="#34475D"
             />
             <Rectangle
                 id="ProgressFill"
-                translation="[590,414]"
+                translation="[548,410]"
                 width="0"
-                height="7"
+                height="5"
                 color="#75C5FF"
             />
-            <Rectangle translation="[590,414]" width="8" height="7" color="#B5E2FF" />
 
             <Label
                 id="ElapsedTime"
                 text="0:00"
-                translation="[590,432]"
-                width="120"
-                height="28"
-                font="font:SmallBoldSystemFont"
+                translation="[548,426]"
+                width="100"
+                height="24"
+                font="font:SmallSystemFont"
                 color="#D9E7F5"
             />
             <Label
                 id="DurationTime"
                 text="0:00"
-                translation="[1060,432]"
-                width="120"
-                height="28"
+                translation="[1068,426]"
+                width="100"
+                height="24"
                 horizAlign="right"
-                font="font:SmallBoldSystemFont"
-                color="#9FB5CC"
+                font="font:SmallSystemFont"
+                color="#A9BBD0"
             />
 
-            <!-- Controls: the central play/pause action is intentionally prominent -->
-            <Group translation="[735,490]">
-                <Rectangle width="72" height="58" color="#182A40" />
-                <Label text="↶" translation="[19,5]" width="42" height="46" font="font:LargeBoldSystemFont" color="#B9D7F1" horizAlign="center" />
-                <Rectangle translation="[106,0]" width="72" height="58" color="#182A40" />
-                <Label text="−10" translation="[116,14]" width="52" height="30" font="font:SmallBoldSystemFont" color="#B9D7F1" horizAlign="center" />
-                <Rectangle translation="[212,-12]" width="88" height="82" color="#244D70" />
-                <Rectangle translation="[218,-6]" width="76" height="70" color="#326B99" />
+            <Group translation="[628,492]">
+                <Label text="↶" width="64" height="58" font="font:LargeBoldSystemFont" color="#B9D7F1" horizAlign="center" />
+                <Label text="−10" translation="[90,12]" width="58" height="34" font="font:MediumBoldSystemFont" color="#B9D7F1" horizAlign="center" />
                 <Poster
                     id="PlayPauseIcon"
                     uri="pkg:/images/player/pause.png"
-                    translation="[237,8]"
-                    width="38"
-                    height="38"
+                    translation="[192,0]"
+                    width="58"
+                    height="58"
                 />
-                <Rectangle translation="[334,0]" width="72" height="58" color="#182A40" />
-                <Label text="+10" translation="[344,14]" width="52" height="30" font="font:SmallBoldSystemFont" color="#B9D7F1" horizAlign="center" />
-                <Rectangle translation="[440,0]" width="72" height="58" color="#182A40" />
-                <Label text="↪" translation="[455,5]" width="42" height="46" font="font:LargeBoldSystemFont" color="#B9D7F1" horizAlign="center" />
+                <Label text="+10" translation="[294,12]" width="58" height="34" font="font:MediumBoldSystemFont" color="#B9D7F1" horizAlign="center" />
+                <Label text="↪" translation="[388,0]" width="64" height="58" font="font:LargeBoldSystemFont" color="#B9D7F1" horizAlign="center" />
             </Group>
 
-            <!-- Compact remote-control legend -->
-            <Rectangle translation="[590,590]" width="590" height="1" color="#26384D" />
             <Label
-                text="← Reiniciar     → Siguiente     OK Pausar"
-                translation="[590,606]"
-                width="590"
-                height="25"
+                id="ControlHint"
+                text="← Reiniciar     → Siguiente     OK Pausar / Reanudar"
+                translation="[548,592]"
+                width="620"
+                height="30"
                 horizAlign="center"
                 font="font:SmallSystemFont"
                 color="#91A9C0"
-            />
-            <Label
-                text="REW / FF  ·  ±10 s"
-                translation="[590,636]"
-                width="590"
-                height="22"
-                horizAlign="center"
-                font="font:SmallSystemFont"
-                color="#627F9B"
+                wrap="true"
             />
         </Group>
 
