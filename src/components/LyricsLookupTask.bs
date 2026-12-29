@@ -48,6 +48,13 @@ sub lookupLyrics()
             results = ParseJson(response.body)
             if results <> invalid and type(results) = "roArray"
                 selected = chooseCandidate(results, title, artist, album, duration)
+                if selected = invalid and (artist = invalid or trimWhitespace(artist) = "")
+                    ambiguousArtists = findAmbiguousArtists(results, title)
+                    if ambiguousArtists <> ""
+                        m.top.result = { requestId: requestId, status: "ambiguous", title: title, artists: ambiguousArtists }
+                        return
+                    end if
+                end if
             end if
         else
             lookupFailed = true
@@ -81,12 +88,14 @@ sub lookupLyrics()
         lyrics = cleanLyrics(plainLyrics)
     end if
 
+    translatedLyrics = translateLyrics(lyrics, hasSyncedLyrics)
     m.top.result = {
         requestId: requestId,
         status: "ok",
         title: title,
         artist: selected.artistName,
         lyrics: lyrics,
+        translatedLyrics: translatedLyrics,
         synced: hasSyncedLyrics
     }
 end sub
@@ -116,6 +125,107 @@ function fetchLyrics(url as string) as object
     body = event.GetString()
     statusCode = event.GetResponseCode()
     return { body: body, statusCode: statusCode, timedOut: false }
+end function
+
+function findAmbiguousArtists(results as object, title as string) as string
+    wantedTitle = normalizeText(title)
+    found = []
+    for each item in results
+        if item.trackName = invalid then continue for
+        if normalizeText(item.trackName) <> wantedTitle then continue for
+        if item.artistName = invalid or trimWhitespace(item.artistName) = "" then continue for
+        artistName = trimWhitespace(item.artistName)
+        exists = false
+        for each existing in found
+            if normalizeText(existing) = normalizeText(artistName) then exists = true
+        end for
+        if not exists then found.Push(artistName)
+        if found.Count() >= 5 then exit for
+    end for
+    if found.Count() < 2 then return ""
+    output = ""
+    for each artistName in found
+        if output <> "" then output = output + " / "
+        output = output + artistName
+    end for
+    return output
+end function
+
+function translateLyrics(source as string, synced as boolean) as dynamic
+    if source = invalid or trimWhitespace(source) = "" then return invalid
+    lang = "en%7Ces"
+    koreanRegex = CreateObject("roRegex", "[가-힣]", "")
+    if koreanRegex <> invalid and koreanRegex.IsMatch(source) then lang = "ko%7Ces"
+
+    rawLines = source.Replace(Chr(13), "").Split(Chr(10))
+    prefixes = []
+    texts = []
+    for each rawLine in rawLines
+        line = trimWhitespace(rawLine)
+        if line = "" then
+            prefixes.Push("")
+            texts.Push("")
+            continue for
+        end if
+        prefix = ""
+        if synced
+            remaining = line
+            while Left(remaining, 1) = "["
+                closing = Instr(1, remaining, "]")
+                if closing = 0 then exit while
+                prefix = prefix + Left(remaining, closing)
+                remaining = trimWhitespace(Mid(remaining, closing + 1))
+            end while
+            line = remaining
+        end if
+        prefixes.Push(prefix)
+        texts.Push(line)
+    end for
+
+    translated = []
+    index = 0
+    while index < texts.Count()
+        chunk = ""
+        chunkCount = 0
+        while index + chunkCount < texts.Count() and chunkCount < 3
+            candidate = texts[index + chunkCount]
+            if candidate <> "" and Len(candidate) > 140 then return invalid
+            if chunk <> "" then chunk = chunk + Chr(10)
+            chunk = chunk + candidate
+            chunkCount = chunkCount + 1
+        end while
+
+        if trimWhitespace(chunk) = ""
+            for j = 0 to chunkCount - 1
+                translated.Push("")
+            end for
+            index = index + chunkCount
+            continue while
+        end if
+
+        url = "https://api.mymemory.translated.net/get?q=" + encodeParam(chunk) + "&langpair=" + lang + "&mt=1"
+        response = fetchLyrics(url)
+        if response.statusCode <> 200 or response.body = invalid then return invalid
+        data = ParseJson(response.body)
+        if data = invalid or data.responseStatus <> 200 or data.responseData = invalid or data.responseData.translatedText = invalid then return invalid
+        translatedChunk = data.responseData.translatedText
+        translatedChunk = translatedChunk.Replace("<br />", Chr(10)).Replace("<br/>", Chr(10)).Replace("<br>", Chr(10)).Replace(Chr(13), "")
+        translatedLines = translatedChunk.Split(Chr(10))
+        if translatedLines.Count() <> chunkCount then return invalid
+        for each translatedLine in translatedLines
+            translated.Push(trimWhitespace(translatedLine))
+        end for
+        index = index + chunkCount
+    end while
+
+    output = ""
+    for i = 0 to translated.Count() - 1
+        if output <> "" then output = output + Chr(10)
+        if synced then output = output + prefixes[i]
+        output = output + translated[i]
+    end for
+    if trimWhitespace(output) = "" then return invalid
+    return output
 end function
 
 function chooseCandidate(results as object, title as string, artist, album, duration)
