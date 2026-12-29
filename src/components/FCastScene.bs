@@ -75,8 +75,9 @@ sub onPayloadReceived()
         })
         if content = invalid then return
 
+        ' Start playback before launching the optional lyrics lookup.
+        ' Lyrics must never delay or interrupt the audio path.
         updateNowPlaying(payload.metadata)
-        requestLyrics(payload.metadata)
         m.lyricsUi.visible = false
         m.progressFill.width = 0
         m.elapsedTime.text = "0:00"
@@ -87,6 +88,7 @@ sub onPayloadReceived()
         m.player.visible = true
         m.player.control = "play"
         m.top.setFocus(true)
+        requestLyrics(payload.metadata)
     else if opcode = protocol.Opcode.pause then
         m.player.control = "pause"
         m.hintLabel.text = "PAUSADO  •  OK para continuar"
