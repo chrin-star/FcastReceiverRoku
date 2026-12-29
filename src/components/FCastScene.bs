@@ -179,11 +179,11 @@ function cleanIncomingLyrics(source as string) as string
     output = ""
     lines = source.Split(Chr(10))
     for each rawLine in lines
-        line = Trim(rawLine)
+        line = trimWhitespace(rawLine)
         while Left(line, 1) = "["
             closingBracket = Instr(1, line, "]")
             if closingBracket = 0 then exit while
-            line = Trim(Mid(line, closingBracket + 1))
+            line = trimWhitespace(Mid(line, closingBracket + 1))
         end while
         if line <> "" then
             if output <> "" then output = output + Chr(10)
@@ -379,3 +379,22 @@ function buildContentNodeForVideo(castContent as object) as object
     if castContent.headers <> invalid then videoContent.httpHeaders = castContent.headers
     return videoContent
 end function
+
+function trimWhitespace(value as string) as string
+    if value = invalid then return ""
+    first = 1
+    last = Len(value)
+    while first <= last
+        character = Mid(value, first, 1)
+        if character <> " " and character <> Chr(9) and character <> Chr(10) and character <> Chr(13) then exit while
+        first = first + 1
+    end while
+    while last >= first
+        character = Mid(value, last, 1)
+        if character <> " " and character <> Chr(9) and character <> Chr(10) and character <> Chr(13) then exit while
+        last = last - 1
+    end while
+    if last < first then return ""
+    return Mid(value, first, last - first + 1)
+end function
+
