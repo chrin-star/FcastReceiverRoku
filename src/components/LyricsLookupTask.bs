@@ -1,0 +1,391 @@
+sub init()
+    m.top.functionName = "lookupLyrics"
+end sub
+
+sub lookupLyrics()
+    title = m.top.trackTitle
+    artist = m.top.trackArtist
+    album = m.top.trackAlbum
+    duration = m.top.trackDuration
+    requestId = m.top.requestId
+
+    if title = invalid or trimWhitespace(title) = "" then
+        m.top.result = { requestId: requestId, status: "notfound", title: title }
+        return
+    end if
+
+    ' Prefer LRCLIB's signature lookup when Metrolist supplies artist metadata.
+    ' This task runs independently; it never touches the Roku player or audio pipeline.
+    selected = invalid
+    lookupFailed = false
+    if artist <> invalid and trimWhitespace(artist) <> ""
+        query = "track_name=" + encodeParam(title) + "&artist_name=" + encodeParam(artist)
+        if album <> invalid and trimWhitespace(album) <> ""
+            query = query + "&album_name=" + encodeParam(album)
+        end if
+        if duration <> invalid and duration > 0 and duration <= 3600
+            query = query + "&duration=" + duration.ToStr()
+        end if
+        response = fetchLyrics("https://lrclib.net/api/get?" + query)
+        if response.statusCode = 200 and response.body <> invalid
+            selected = ParseJson(response.body)
+        else if response.timedOut = true or response.statusCode = 0 or response.statusCode = 429 or response.statusCode >= 500
+            lookupFailed = true
+        end if
+    end if
+
+    ' Fallback search: require an exact title and, when known, a matching artist.
+    if selected = invalid
+        query = "track_name=" + encodeParam(title)
+        if artist <> invalid and trimWhitespace(artist) <> ""
+            query = query + "&artist_name=" + encodeParam(artist)
+        end if
+        if album <> invalid and trimWhitespace(album) <> ""
+            query = query + "&album_name=" + encodeParam(album)
+        end if
+        response = fetchLyrics("https://lrclib.net/api/search?" + query)
+        if response.statusCode = 200 and response.body <> invalid
+            results = ParseJson(response.body)
+            if results <> invalid and type(results) = "roArray"
+                selected = chooseCandidate(results, title, artist, album, duration)
+                if selected = invalid and (artist = invalid or trimWhitespace(artist) = "")
+                    ambiguousOptions = findAmbiguousArtistOptions(results, title)
+                    if ambiguousOptions.Count() > 1
+                        ambiguousArtists = ""
+                        for each option in ambiguousOptions
+                            if ambiguousArtists <> "" then ambiguousArtists = ambiguousArtists + " / "
+                            ambiguousArtists = ambiguousArtists + option
+                        end for
+                        m.top.result = {
+                            requestId: requestId,
+                            status: "ambiguous",
+                            title: title,
+                            artists: ambiguousArtists,
+                            artistOptions: ambiguousOptions
+                        }
+                        return
+                    end if
+                end if
+            end if
+        else
+            lookupFailed = true
+        end if
+    end if
+
+    if selected = invalid and lookupFailed
+        m.top.result = { requestId: requestId, status: "error", title: title }
+        return
+    end if
+
+    if selected = invalid
+        m.top.result = { requestId: requestId, status: "notfound", title: title }
+        return
+    end if
+
+    syncedLyrics = selected.syncedLyrics
+    plainLyrics = selected.plainLyrics
+    hasSyncedLyrics = syncedLyrics <> invalid and trimWhitespace(syncedLyrics) <> ""
+
+    if selected.instrumental = true or (not hasSyncedLyrics and (plainLyrics = invalid or trimWhitespace(plainLyrics) = ""))
+        m.top.result = { requestId: requestId, status: "notfound", title: title }
+        return
+    end if
+
+    ' Keep LRCLIB timestamps intact. The scene uses them against the Roku player's
+    ' position field to show the current line. Plain lyrics remain a safe fallback.
+    if hasSyncedLyrics
+        lyrics = syncedLyrics
+    else
+        lyrics = cleanLyrics(plainLyrics)
+    end if
+
+    translatedLyrics = translateLyrics(lyrics, hasSyncedLyrics)
+    koreanFontPath = invalid
+    if containsHangul(lyrics) then koreanFontPath = ensureKoreanFont()
+    m.top.result = {
+        requestId: requestId,
+        status: "ok",
+        title: title,
+        artist: selected.artistName,
+        lyrics: lyrics,
+        translatedLyrics: translatedLyrics,
+        koreanFontPath: koreanFontPath,
+        synced: hasSyncedLyrics
+    }
+end sub
+
+function fetchLyrics(url as string) as object
+    transfer = CreateObject("roUrlTransfer")
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.19 (https://github.com/chrin-star/FcastReceiverRoku)")
+    transfer.SetUrl(url)
+
+    ' Use an asynchronous request with a hard deadline. A stalled network call
+    ' must never leave the lyrics panel stuck on "Buscando letras...".
+    port = CreateObject("roMessagePort")
+    transfer.SetMessagePort(port)
+    started = transfer.AsyncGetToString()
+    if not started then
+        return { body: invalid, statusCode: 0, timedOut: false }
+    end if
+
+    event = wait(12000, port)
+    if event = invalid
+        transfer.AsyncCancel()
+        return { body: invalid, statusCode: 0, timedOut: true }
+    end if
+
+    body = event.GetString()
+    statusCode = event.GetResponseCode()
+    return { body: body, statusCode: statusCode, timedOut: false }
+end function
+
+function containsHangul(source as string) as boolean
+    if source = invalid then return false
+    koreanRegex = CreateObject("roRegex", "[가-힣]", "")
+    if koreanRegex = invalid then return false
+    return koreanRegex.IsMatch(source)
+end function
+
+function ensureKoreanFont() as dynamic
+    filePath = "cachefs:/NotoSansKR-VF.ttf"
+    fs = CreateObject("roFileSystem")
+    if fs.Exists(filePath) then return filePath
+
+    transfer = CreateObject("roUrlTransfer")
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    transfer.SetUrl("https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/Variable/TTF/Subset/NotoSansKR-VF.ttf")
+    port = CreateObject("roMessagePort")
+    transfer.SetMessagePort(port)
+    if not transfer.AsyncGetToFile(filePath) then return invalid
+
+    event = wait(40000, port)
+    if event = invalid
+        transfer.AsyncCancel()
+        return invalid
+    end if
+    if event.GetResponseCode() <> 200 then return invalid
+    if fs.Exists(filePath) then return filePath
+    return invalid
+end function
+
+function findAmbiguousArtistOptions(results as object, title as string) as object
+    wantedTitle = normalizeText(title)
+    found = []
+    for each item in results
+        if item.trackName = invalid then continue for
+        if normalizeText(item.trackName) <> wantedTitle then continue for
+        if item.artistName = invalid or trimWhitespace(item.artistName) = "" then continue for
+        artistName = trimWhitespace(item.artistName)
+        exists = false
+        for each existing in found
+            if normalizeText(existing) = normalizeText(artistName) then exists = true
+        end for
+        if not exists then found.Push(artistName)
+        if found.Count() >= 5 then exit for
+    end for
+    return found
+end function
+
+function findAmbiguousArtists(results as object, title as string) as string
+    found = findAmbiguousArtistOptions(results, title)
+    if found.Count() < 2 then return ""
+    output = ""
+    for each artistName in found
+        if output <> "" then output = output + " / "
+        output = output + artistName
+    end for
+    return output
+end function
+
+function translateLyrics(source as string, synced as boolean) as dynamic
+    if source = invalid or trimWhitespace(source) = "" then return invalid
+    lang = "en%7Ces"
+    koreanRegex = CreateObject("roRegex", "[가-힣]", "")
+    if koreanRegex <> invalid and koreanRegex.IsMatch(source) then lang = "ko%7Ces"
+
+    rawLines = source.Replace(Chr(13), "").Split(Chr(10))
+    prefixes = []
+    texts = []
+    for each rawLine in rawLines
+        line = trimWhitespace(rawLine)
+        if line = "" then
+            prefixes.Push("")
+            texts.Push("")
+            continue for
+        end if
+        prefix = ""
+        if synced
+            remaining = line
+            while Left(remaining, 1) = "["
+                closing = Instr(1, remaining, "]")
+                if closing = 0 then exit while
+                prefix = prefix + Left(remaining, closing)
+                remaining = trimWhitespace(Mid(remaining, closing + 1))
+            end while
+            line = remaining
+        end if
+        prefixes.Push(prefix)
+        texts.Push(line)
+    end for
+
+    translated = []
+    maxChunkLines = 3
+    if lang = "ko%7Ces" then maxChunkLines = 1
+    index = 0
+    while index < texts.Count()
+        chunk = ""
+        chunkCount = 0
+        while index + chunkCount < texts.Count() and chunkCount < maxChunkLines
+            candidate = texts[index + chunkCount]
+            if candidate <> "" and Len(candidate) > 140 then return invalid
+            if chunk <> "" then chunk = chunk + Chr(10)
+            chunk = chunk + candidate
+            chunkCount = chunkCount + 1
+        end while
+
+        if trimWhitespace(chunk) = ""
+            for j = 0 to chunkCount - 1
+                translated.Push("")
+            end for
+            index = index + chunkCount
+            continue while
+        end if
+
+        url = "https://api.mymemory.translated.net/get?q=" + encodeParam(chunk) + "&langpair=" + lang + "&mt=1"
+        response = fetchLyrics(url)
+        if response.statusCode <> 200 or response.body = invalid then return invalid
+        data = ParseJson(response.body)
+        if data = invalid or data.responseStatus <> 200 or data.responseData = invalid or data.responseData.translatedText = invalid then return invalid
+        translatedChunk = data.responseData.translatedText
+        translatedChunk = translatedChunk.Replace("<br />", Chr(10)).Replace("<br/>", Chr(10)).Replace("<br>", Chr(10)).Replace(Chr(13), "")
+        translatedLines = translatedChunk.Split(Chr(10))
+        if translatedLines.Count() <> chunkCount then return invalid
+        for each translatedLine in translatedLines
+            translated.Push(trimWhitespace(translatedLine))
+        end for
+        index = index + chunkCount
+    end while
+
+    output = ""
+    for i = 0 to translated.Count() - 1
+        if output <> "" then output = output + Chr(10)
+        if synced then output = output + prefixes[i]
+        output = output + translated[i]
+    end for
+    if trimWhitespace(output) = "" then return invalid
+    return output
+end function
+
+function chooseCandidate(results as object, title as string, artist, album, duration)
+    wantedTitle = normalizeText(title)
+    wantedArtist = ""
+    wantedAlbum = ""
+    if artist <> invalid then wantedArtist = normalizeText(artist)
+    if album <> invalid then wantedAlbum = normalizeText(album)
+
+    ' Without sender artist metadata, never guess between distinct artists
+    ' that share the exact same title (e.g. Feeling Good by DAY6 vs Nina Simone).
+    if wantedArtist = "" and findAmbiguousArtists(results, title) <> "" then return invalid
+
+    best = invalid
+    bestScore = -1
+    for each item in results
+        if item.trackName = invalid then continue for
+        if normalizeText(item.trackName) <> wantedTitle then continue for
+
+        candidateArtist = ""
+        candidateAlbum = ""
+        if item.artistName <> invalid then candidateArtist = normalizeText(item.artistName)
+        if item.albumName <> invalid then candidateAlbum = normalizeText(item.albumName)
+
+        score = 100
+        if wantedArtist <> ""
+            if candidateArtist = wantedArtist
+                score = score + 30
+            else if candidateArtist <> "" and (Instr(1, candidateArtist, wantedArtist) > 0 or Instr(1, wantedArtist, candidateArtist) > 0)
+                score = score + 12
+            else
+                continue for
+            end if
+        end if
+
+        if wantedAlbum <> "" and candidateAlbum = wantedAlbum then score = score + 8
+
+        ' Only use duration as a discriminator when it came from track metadata.
+        ' The Roku Player duration can describe a stream/container and may not
+        ' be the exact source track duration, so callers should leave it unset
+        ' unless the sender supplied it.
+        if duration <> invalid and duration > 0 and item.duration <> invalid
+            difference = Abs(item.duration - duration)
+            if difference <= 3
+                score = score + 20
+            else if difference <= 12
+                score = score + 8
+            else if difference <= 30
+                score = score - 5
+            else
+                continue for
+            end if
+        end if
+
+        ' LRCLIB search results are relevance ordered. Keep the first result
+        ' when metadata is sparse rather than rejecting every duplicate title.
+        if score > bestScore
+            best = item
+            bestScore = score
+        end if
+    end for
+    return best
+end function
+
+function normalizeText(value as string) as string
+    if value = invalid then return ""
+    return LCase(trimWhitespace(value))
+end function
+
+function encodeParam(value as string) as string
+    transfer = CreateObject("roUrlTransfer")
+    return transfer.Escape(value)
+end function
+
+function cleanLyrics(source as string) as string
+    output = ""
+    lines = source.Split(Chr(10))
+    for each rawLine in lines
+        line = trimWhitespace(rawLine)
+        while Left(line, 1) = "["
+            closingBracket = Instr(1, line, "]")
+            if closingBracket = 0 then exit while
+            line = trimWhitespace(Mid(line, closingBracket + 1))
+        end while
+
+        lowerLine = LCase(line)
+        isMetadata = Left(lowerLine, 3) = "[ar" or Left(lowerLine, 3) = "[ti" or Left(lowerLine, 3) = "[al" or Left(lowerLine, 3) = "[by" or Left(lowerLine, 3) = "[ve"
+        if line <> "" and not isMetadata
+            if output <> "" then output = output + Chr(10)
+            output = output + line
+        end if
+    end for
+    return output
+end function
+
+function trimWhitespace(value as string) as string
+    if value = invalid then return ""
+    first = 1
+    last = Len(value)
+    while first <= last
+        character = Mid(value, first, 1)
+        if character <> " " and character <> Chr(9) and character <> Chr(10) and character <> Chr(13) then exit while
+        first = first + 1
+    end while
+    while last >= first
+        character = Mid(value, last, 1)
+        if character <> " " and character <> Chr(9) and character <> Chr(10) and character <> Chr(13) then exit while
+        last = last - 1
+    end while
+    if last < first then return ""
+    return Mid(value, first, last - first + 1)
+end function
