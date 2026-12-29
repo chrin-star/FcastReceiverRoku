@@ -6,6 +6,10 @@ sub init()
     m.player = m.top.findNode("videoPlayback")
     m.dateTracker = CreateObject("roDateTime")
     m.currentMediaUrl = invalid
+    m.lyricsUi = m.top.findNode("LyricsUI")
+    m.lyricsText = m.top.findNode("LyricsText")
+    m.lyricsAvailable = false
+    m.lyricsRequestId = 0
 
     m.homeUi = m.top.findNode("HomeUI")
     m.nowPlayingUi = m.top.findNode("NowPlayingUI")
@@ -87,6 +91,7 @@ sub onPayloadReceived()
     else if opcode = protocol.Opcode.stop then
         m.player.control = "stop"
         m.nowPlayingUi.visible = false
+        m.lyricsUi.visible = false
         m.homeUi.visible = true
     else if opcode = protocol.Opcode.seek then
         m.player.seek = payload.time
@@ -95,24 +100,98 @@ end sub
 
 sub updateNowPlaying(metadata as object)
     m.titleLabel.text = "Reproduciendo"
-    m.artistLabel.text = "Audio enviado desde Metrolist"
+    m.artistLabel.text = ""
     m.artwork.uri = "pkg:/images/logo.png"
+    m.lyricsAvailable = false
+    m.lyricsText.text = "Buscando letras..."
 
-    if metadata = invalid or type(metadata) <> "roAssociativeArray" then return
+    if metadata <> invalid and type(metadata) = "roAssociativeArray" then
+        if metadata.title <> invalid and metadata.title <> "" then
+            m.titleLabel.text = metadata.title
+        end if
+        if metadata.artist <> invalid and metadata.artist <> "" then
+            m.artistLabel.text = metadata.artist
+        end if
 
-    if metadata.title <> invalid and metadata.title <> "" then
-        m.titleLabel.text = metadata.title
+        if metadata.thumbnailUrl <> invalid and metadata.thumbnailUrl <> "" then
+            m.artwork.uri = metadata.thumbnailUrl
+        else if metadata.artworkUrl <> invalid and metadata.artworkUrl <> "" then
+            m.artwork.uri = metadata.artworkUrl
+        end if
+
+        if metadata.lyrics <> invalid and metadata.lyrics <> "" then
+            m.lyricsText.text = cleanIncomingLyrics(metadata.lyrics)
+            m.lyricsAvailable = true
+        else if metadata.lyricsText <> invalid and metadata.lyricsText <> "" then
+            m.lyricsText.text = cleanIncomingLyrics(metadata.lyricsText)
+            m.lyricsAvailable = true
+        end if
     end if
-    if metadata.artist <> invalid and metadata.artist <> "" then
-        m.artistLabel.text = metadata.artist
-    end if
 
-    if metadata.thumbnailUrl <> invalid and metadata.thumbnailUrl <> "" then
-        m.artwork.uri = metadata.thumbnailUrl
-    else if metadata.artworkUrl <> invalid and metadata.artworkUrl <> "" then
-        m.artwork.uri = metadata.artworkUrl
+    m.top.findNode("LyricsTrackTitle").text = m.titleLabel.text
+    m.top.findNode("LyricsTrackArtist").text = m.artistLabel.text
+
+    if not m.lyricsAvailable then
+        startLyricsLookup(m.titleLabel.text)
     end if
 end sub
+
+sub startLyricsLookup(title as string)
+    if title = invalid or title = "" or title = "Reproduciendo" then
+        m.lyricsText.text = "No hay información suficiente para buscar las letras."
+        return
+    end if
+
+    m.lyricsRequestId = m.lyricsRequestId + 1
+    task = CreateObject("roSGNode", "LyricsLookupTask")
+    task.trackTitle = title
+    task.requestId = m.lyricsRequestId
+    task.observeField("result", "onLyricsLookupResult")
+    m.lyricsTask = task
+    task.control = "RUN"
+end sub
+
+sub onLyricsLookupResult(event as object)
+    result = event.GetData()
+    if result = invalid then return
+    if result.requestId <> m.lyricsRequestId then return
+    if result.title <> m.titleLabel.text then return
+
+    if result.status = "ok" then
+        m.lyricsText.text = result.lyrics
+        m.lyricsAvailable = true
+        if m.artistLabel.text = "" and result.artist <> invalid then
+            m.artistLabel.text = result.artist
+        end if
+        m.top.findNode("LyricsTrackArtist").text = m.artistLabel.text
+    else if result.status = "notfound" then
+        m.lyricsText.text = "No se encontraron letras para esta canción."
+        if m.artistLabel.text = "" and result.artist <> invalid then
+            m.artistLabel.text = result.artist
+            m.top.findNode("LyricsTrackArtist").text = result.artist
+        end if
+    else
+        m.lyricsText.text = "No se pudieron cargar las letras. Comprueba la conexión a Internet."
+    end if
+end sub
+
+function cleanIncomingLyrics(source as string) as string
+    output = ""
+    lines = source.Split(Chr(10))
+    for each rawLine in lines
+        line = Trim(rawLine)
+        while Left(line, 1) = "["
+            closingBracket = Instr(1, line, "]")
+            if closingBracket = 0 then exit while
+            line = Trim(Mid(line, closingBracket + 1))
+        end while
+        if line <> "" then
+            if output <> "" then output = output + Chr(10)
+            output = output + line
+        end if
+    end for
+    return output
+end function
 
 sub onArtworkLoadStatusChanged()
     if m.artwork.loadStatus = "failed" and m.artwork.uri <> "pkg:/images/logo.png"
@@ -176,6 +255,13 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
 
+    if key = "back" and m.lyricsUi.visible
+        m.lyricsUi.visible = false
+        m.nowPlayingUi.visible = true
+        m.top.setFocus(true)
+        return true
+    end if
+
     if key = "back" and m.nowPlayingUi.visible
         m.player.control = "stop"
         m.player.visible = false
@@ -185,14 +271,19 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
 
+    if (key = "options" or key = "info") and m.nowPlayingUi.visible then
+        m.nowPlayingUi.visible = false
+        m.lyricsUi.visible = true
+        m.lyricsText.setFocus(true)
+        return true
+    end if
+
     if not m.nowPlayingUi.visible then return false
 
     if key = "left" or key = "replay" then
-        ' Left: restart the current track. FCast does not define a previous-track command.
         m.player.seek = 0
         return true
     else if key = "right" then
-        ' Right: tell Metrolist that the current item ended so it advances to the next track.
         if m.currentMediaUrl <> invalid then
             m.tcpTask.sendPacket = {
                 opcode: protocol.Opcode.event,
@@ -207,7 +298,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
         return true
     else if key = "rewind" or key = "fastforward" then
-        ' Dedicated Roku seek keys move by ten seconds.
         position = m.player.position
         if position = invalid then position = 0
         if key = "rewind" then
