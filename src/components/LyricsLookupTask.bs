@@ -1,0 +1,91 @@
+sub init()
+    m.top.functionName = "lookupLyrics"
+end sub
+
+sub lookupLyrics()
+    title = m.top.trackTitle
+    requestId = m.top.requestId
+
+    if title = invalid or Trim(title) = "" then
+        m.top.result = { requestId: requestId, status: "notfound", title: title }
+        return
+    end if
+
+    transfer = CreateObject("roUrlTransfer")
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.9 (https://github.com/chrin-star/FcastReceiverRoku)")
+    transfer.SetUrl("https://lrclib.net/api/search?q=" + transfer.Escape(title))
+
+    body = transfer.GetToString()
+    statusCode = transfer.GetResponseCode()
+
+    if body = invalid or statusCode < 200 or statusCode >= 300 then
+        m.top.result = { requestId: requestId, status: "error", title: title }
+        return
+    end if
+
+    results = ParseJson(body)
+    if results = invalid or type(results) <> "roArray" or results.Count() = 0 then
+        m.top.result = { requestId: requestId, status: "notfound", title: title }
+        return
+    end if
+
+    selected = invalid
+    normalizedTitle = LCase(Trim(title))
+    for each item in results
+        candidateTitle = item.trackName
+        if candidateTitle <> invalid and LCase(Trim(candidateTitle)) = normalizedTitle then
+            selected = item
+            exit for
+        end if
+    end for
+
+    if selected = invalid then
+        m.top.result = { requestId: requestId, status: "notfound", title: title }
+        return
+    end if
+
+    lyrics = selected.syncedLyrics
+    if lyrics = invalid or Trim(lyrics) = "" then lyrics = selected.plainLyrics
+
+    if lyrics = invalid or Trim(lyrics) = "" then
+        m.top.result = {
+            requestId: requestId,
+            status: "notfound",
+            title: title,
+            artist: selected.artistName
+        }
+        return
+    end if
+
+    m.top.result = {
+        requestId: requestId,
+        status: "ok",
+        title: title,
+        artist: selected.artistName,
+        album: selected.albumName,
+        lyrics: cleanLyrics(lyrics)
+    }
+end sub
+
+function cleanLyrics(source as string) as string
+    output = ""
+    lines = source.Split(Chr(10))
+    for each rawLine in lines
+        line = Trim(rawLine)
+        while Left(line, 1) = "["
+            closingBracket = Instr(1, line, "]")
+            if closingBracket = 0 then exit while
+            line = Trim(Mid(line, closingBracket + 1))
+        end while
+
+        lowerLine = LCase(line)
+        isMetadata = Left(lowerLine, 3) = "[ar" or Left(lowerLine, 3) = "[ti" or Left(lowerLine, 3) = "[al" or Left(lowerLine, 3) = "[by" or Left(lowerLine, 3) = "[ve"
+        if line <> "" and not isMetadata then
+            if output <> "" then output = output + Chr(10)
+            output = output + line
+        end if
+    end for
+    return output
+end function
