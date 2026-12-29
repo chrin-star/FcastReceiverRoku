@@ -25,6 +25,9 @@ sub init()
     m.lyricsRequestId = 0
     m.lyricsTask = invalid
     m.lyricsResult = invalid
+    m.lyricsLines = []
+    m.lyricsActiveIndex = -1
+    m.lyricsIsSynced = false
 
     m.busyspinner = m.top.findNode("Spinner")
     m.busyspinner.poster.observeField("loadStatus", "showspinner")
@@ -79,6 +82,9 @@ sub onPayloadReceived()
         ' Lyrics must never delay or interrupt the audio path.
         updateNowPlaying(payload.metadata)
         m.lyricsUi.visible = false
+        m.lyricsLines = []
+        m.lyricsActiveIndex = -1
+        m.lyricsIsSynced = false
         m.progressFill.width = 0
         m.elapsedTime.text = "0:00"
         m.durationTime.text = "0:00"
@@ -156,6 +162,10 @@ sub requestLyrics(metadata as object)
         if metadata.duration <> invalid then m.lyricsTask.trackDuration = int(metadata.duration)
         if metadata.durationMs <> invalid then m.lyricsTask.trackDuration = int(metadata.durationMs / 1000)
     end if
+    ' Some senders omit duration. Use the player's duration if it is already known.
+    if m.lyricsTask.trackDuration = 0 and m.player.duration <> invalid and m.player.duration > 0
+        m.lyricsTask.trackDuration = int(m.player.duration)
+    end if
     m.lyricsTask.requestId = m.lyricsRequestId
     m.lyricsTask.control = "RUN"
 end sub
@@ -169,7 +179,24 @@ sub onLyricsResult(event as object)
     if result.status = "ok"
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
-        m.lyricsText.text = result.lyrics
+        if result.artist <> invalid and result.artist <> ""
+            m.lyricsArtist.text = result.artist
+        end if
+
+        m.lyricsIsSynced = result.synced = true
+        m.lyricsLines = []
+        m.lyricsActiveIndex = -1
+
+        if m.lyricsIsSynced
+            m.lyricsLines = parseSyncedLyrics(result.lyrics)
+        end if
+
+        if m.lyricsIsSynced and m.lyricsLines.Count() > 0
+            updateSyncedLyrics(m.player.position)
+        else
+            m.lyricsIsSynced = false
+            m.lyricsText.text = result.lyrics
+        end if
     else if result.status = "notfound"
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
@@ -179,6 +206,83 @@ sub onLyricsResult(event as object)
         m.lyricsArtist.text = ""
         m.lyricsText.text = "No se pudieron cargar las letras. Comprueba la conexión e inténtalo con otra canción."
     end if
+end sub
+
+
+' Parse LRC timestamps into seconds. Supports multiple timestamps on one lyric line.
+function parseSyncedLyrics(source as string) as object
+    parsed = []
+    if source = invalid then return parsed
+
+    normalized = source.Replace(Chr(13), "")
+    rawLines = normalized.Split(Chr(10))
+    for each rawLine in rawLines
+        line = trimWhitespace(rawLine)
+        if line = "" then continue for
+
+        timestamps = []
+        remaining = line
+        while Left(remaining, 1) = "["
+            closing = Instr(1, remaining, "]")
+            if closing = 0 then exit while
+
+            token = Mid(remaining, 2, closing - 2)
+            colon = Instr(1, token, ":")
+            if colon > 1
+                minuteText = Left(token, colon - 1)
+                secondsText = Mid(token, colon + 1)
+                firstCode = Asc(Left(minuteText, 1))
+                if firstCode >= 48 and firstCode <= 57
+                    timestamp = (Val(minuteText) * 60) + Val(secondsText)
+                    if timestamp >= 0 then timestamps.Push(timestamp)
+                end if
+            end if
+            remaining = trimWhitespace(Mid(remaining, closing + 1))
+        end while
+
+        if remaining <> "" and timestamps.Count() > 0
+            for each timestamp in timestamps
+                parsed.Push({ time: timestamp, text: remaining })
+            end for
+        end if
+    end for
+    return parsed
+end function
+
+' Render a short moving window around the active lyric so the screen follows
+' playback instead of displaying the entire LRC file as untimed text.
+sub updateSyncedLyrics(position)
+    if m.lyricsLines = invalid or m.lyricsLines.Count() = 0 then return
+    if position = invalid then position = 0
+
+    activeIndex = -1
+    for i = 0 to m.lyricsLines.Count() - 1
+        if m.lyricsLines[i].time <= position
+            activeIndex = i
+        else
+            exit for
+        end if
+    end for
+
+    if activeIndex = m.lyricsActiveIndex then return
+    m.lyricsActiveIndex = activeIndex
+
+    firstIndex = activeIndex - 1
+    if firstIndex < 0 then firstIndex = 0
+    lastIndex = activeIndex + 2
+    if activeIndex < 0 then lastIndex = 2
+    if lastIndex > m.lyricsLines.Count() - 1 then lastIndex = m.lyricsLines.Count() - 1
+
+    displayText = ""
+    for i = firstIndex to lastIndex
+        prefix = "   "
+        if i = activeIndex then prefix = "▶  "
+        if displayText <> "" then displayText = displayText + Chr(10) + Chr(10)
+        displayText = displayText + prefix + m.lyricsLines[i].text
+    end for
+
+    if displayText = "" then displayText = "♪"
+    m.lyricsText.text = displayText
 end sub
 
 sub onArtworkLoadStatusChanged()
@@ -199,7 +303,9 @@ sub onPlayerStateChanged(event as object)
 end sub
 
 sub onPositionChanged(event as object)
-    updateProgress(event.GetData(), m.player.duration)
+    position = event.GetData()
+    updateProgress(position, m.player.duration)
+    if m.lyricsIsSynced then updateSyncedLyrics(position)
 end sub
 
 sub onDurationChanged(event as object)
@@ -251,7 +357,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     if (key = "options" or key = "*") and m.nowPlayingUi.visible
         m.lyricsUi.visible = not m.lyricsUi.visible
-        if m.lyricsUi.visible then m.top.setFocus(true)
+        if m.lyricsUi.visible
+            if m.lyricsIsSynced then updateSyncedLyrics(m.player.position)
+            m.top.setFocus(true)
+        end if
         return true
     end if
 
