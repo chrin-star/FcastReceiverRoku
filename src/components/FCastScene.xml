@@ -105,8 +105,8 @@
                     <Label text="−10" translation="[0,13]" width="72" height="40" font="font:MediumBoldSystemFont" color="#F4FCFF" horizAlign="center" />
                 </Group>
                 <Group translation="[172,0]">
-                    <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFill" width="82" height="68" />
-                    <Poster id="PlayPauseIcon" uri="pkg:/images/player/pause.png" translation="[13,9]" width="56" height="50" />
+                    <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFit" width="92" height="76" />
+                    <Poster id="PlayPauseIcon" uri="pkg:/images/player/pause.png" translation="[26,18]" width="40" height="40" />
                 </Group>
                 <Group translation="[268,0]">
                     <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFill" width="72" height="68" />
