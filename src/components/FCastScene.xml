@@ -97,35 +97,29 @@
 
             <Group translation="[568,492]">
                 <Group>
-                    <Rectangle width="72" height="68" color="#EAFBFF" opacity="0.92" cornerRadius="16" />
-                    <Rectangle translation="[2,2]" width="68" height="64" color="#102033" cornerRadius="14" />
+                    <Poster uri="pkg:/images/player/control-frame.png" width="72" height="68" />
                     <Label text="↶" translation="[0,5]" width="72" height="54" font="font:LargeBoldSystemFont" color="#F4FCFF" horizAlign="center" vertAlign="center" />
                 </Group>
                 <Group translation="[86,0]">
-                    <Rectangle width="72" height="68" color="#EAFBFF" opacity="0.92" cornerRadius="16" />
-                    <Rectangle translation="[2,2]" width="68" height="64" color="#102033" cornerRadius="14" />
+                    <Poster uri="pkg:/images/player/control-frame.png" width="72" height="68" />
                     <Label text="−10" translation="[0,13]" width="72" height="40" font="font:MediumBoldSystemFont" color="#F4FCFF" horizAlign="center" />
                 </Group>
                 <Group translation="[172,0]">
-                    <Rectangle width="82" height="68" color="#FFFFFF" opacity="1.0" cornerRadius="18" />
-                    <Rectangle translation="[2,2]" width="78" height="64" color="#14283B" cornerRadius="16" />
+                    <Poster uri="pkg:/images/player/control-frame.png" width="82" height="68" />
                     <Poster id="PlayPauseIcon" uri="pkg:/images/player/pause.png" translation="[13,9]" width="56" height="50" />
                 </Group>
                 <Group translation="[268,0]">
-                    <Rectangle width="72" height="68" color="#EAFBFF" opacity="0.92" cornerRadius="16" />
-                    <Rectangle translation="[2,2]" width="68" height="64" color="#102033" cornerRadius="14" />
+                    <Poster uri="pkg:/images/player/control-frame.png" width="72" height="68" />
                     <Label text="+10" translation="[0,13]" width="72" height="40" font="font:MediumBoldSystemFont" color="#F4FCFF" horizAlign="center" />
                 </Group>
                 <Group translation="[354,0]">
-                    <Rectangle width="72" height="68" color="#EAFBFF" opacity="0.92" cornerRadius="16" />
-                    <Rectangle translation="[2,2]" width="68" height="64" color="#102033" cornerRadius="14" />
+                    <Poster uri="pkg:/images/player/control-frame.png" width="72" height="68" />
                     <Label text="↪" translation="[0,5]" width="72" height="54" font="font:LargeBoldSystemFont" color="#F4FCFF" horizAlign="center" vertAlign="center" />
                 </Group>
             </Group>
 
             <Group translation="[1030,502]">
-                <Rectangle width="138" height="52" color="#EAFBFF" opacity="0.95" cornerRadius="16" />
-                <Rectangle translation="[2,2]" width="134" height="48" color="#14283B" cornerRadius="14" />
+                <Poster uri="pkg:/images/player/control-frame.png" width="138" height="52" />
                 <Label text="♫  LETRAS" translation="[0,12]" width="138" height="30" font="font:SmallBoldSystemFont" color="#F4FCFF" horizAlign="center" />
             </Group>
 
@@ -144,8 +138,8 @@
 
         <Group id="LyricsUI" visible="false">
             <Rectangle width="1280" height="720" color="#07101D" />
-            <Rectangle translation="[68,38]" width="1144" height="644" color="#EAFBFF" opacity="0.92" cornerRadius="26" />
-            <Rectangle translation="[72,42]" width="1136" height="636" color="#0C1B2B" cornerRadius="22" />
+            <Rectangle translation="[68,38]" width="1144" height="644" color="#EAFBFF" opacity="0.92" />
+            <Rectangle translation="[72,42]" width="1136" height="636" color="#0C1B2B" />
             <Label text="LETRAS" translation="[118,82]" width="1044" height="42" font="font:LargeBoldSystemFont" color="#F1FAFF" />
             <Label id="LyricsTrackTitle" text="Canción" translation="[120,132]" width="1040" height="38" font="font:MediumBoldSystemFont" color="#8EDCFF" />
             <Label id="LyricsTrackArtist" text="" translation="[120,170]" width="1040" height="30" font="font:SmallSystemFont" color="#AFC5D8" />
