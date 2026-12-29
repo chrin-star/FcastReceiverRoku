@@ -95,7 +95,7 @@ function fetchLyrics(url as string) as object
     transfer = CreateObject("roUrlTransfer")
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
-    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.18 (https://github.com/chrin-star/FcastReceiverRoku)")
+    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.19 (https://github.com/chrin-star/FcastReceiverRoku)")
     transfer.SetUrl(url)
 
     ' Use an asynchronous request with a hard deadline. A stalled network call
@@ -127,9 +127,11 @@ function chooseCandidate(results as object, title as string, artist, album, dura
 
     best = invalid
     bestScore = -1
+    exactTitleCount = 0
     for each item in results
         if item.trackName = invalid then continue for
         if normalizeText(item.trackName) <> wantedTitle then continue for
+        exactTitleCount = exactTitleCount + 1
 
         score = 10
         candidateArtist = ""
@@ -140,8 +142,6 @@ function chooseCandidate(results as object, title as string, artist, album, dura
         if wantedArtist <> ""
             if candidateArtist = wantedArtist
                 score = score + 8
-            else if candidateArtist <> "" and (Instr(1, candidateArtist, wantedArtist) > 0 or Instr(1, wantedArtist, candidateArtist) > 0)
-                score = score + 4
             else
                 continue for
             end if
@@ -149,22 +149,35 @@ function chooseCandidate(results as object, title as string, artist, album, dura
 
         if wantedAlbum <> "" and candidateAlbum = wantedAlbum then score = score + 3
 
+        ' A different track with the same title must not win merely because
+        ' LRCLIB returned it first. When duration is known, reject candidates
+        ' outside a narrow tolerance instead of applying a weak score penalty.
         if duration <> invalid and duration > 0 and item.duration <> invalid
             difference = Abs(item.duration - duration)
+            if difference > 8 then continue for
             if difference <= 2
-                score = score + 4
-            else if difference <= 8
-                score = score + 1
-            else if duration > 0
-                score = score - 2
+                score = score + 6
+            else
+                score = score + 2
             end if
+        else if duration <> invalid and duration > 0 and item.duration = invalid
+            continue for
         end if
 
         if score > bestScore
             best = item
             bestScore = score
+        else if score = bestScore
+            ' Two equally plausible versions are ambiguous: show no lyrics.
+            best = invalid
         end if
     end for
+
+    ' Metrolist commonly sends only the title. Without artist or duration,
+    ' accept a title-only result only if LRCLIB has exactly one exact-title match.
+    if wantedArtist = "" and (duration = invalid or duration = 0) and exactTitleCount > 1
+        return invalid
+    end if
     return best
 end function
 
