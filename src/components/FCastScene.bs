@@ -201,6 +201,12 @@ sub onLyricsResult(event as object)
 
     m.lyricsResult = result
     if result.status = "ok"
+        if result.koreanFontPath <> invalid
+            koreanFont = CreateObject("roSGNode", "Font")
+            koreanFont.uri = result.koreanFontPath
+            koreanFont.size = 30
+            m.lyricsText.font = koreanFont
+        end if
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
         if result.artist <> invalid and result.artist <> ""
