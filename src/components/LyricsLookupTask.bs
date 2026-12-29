@@ -268,6 +268,10 @@ function chooseCandidate(results as object, title as string, artist, album, dura
     if artist <> invalid then wantedArtist = normalizeText(artist)
     if album <> invalid then wantedAlbum = normalizeText(album)
 
+    ' Without sender artist metadata, never guess between distinct artists
+    ' that share the exact same title (e.g. Feeling Good by DAY6 vs Nina Simone).
+    if wantedArtist = "" and findAmbiguousArtists(results, title) <> "" then return invalid
+
     best = invalid
     bestScore = -1
     for each item in results
