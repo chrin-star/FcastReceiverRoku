@@ -182,10 +182,8 @@ sub requestLyrics(metadata as object)
         if metadata.duration <> invalid then m.lyricsTask.trackDuration = int(metadata.duration)
         if metadata.durationMs <> invalid then m.lyricsTask.trackDuration = int(metadata.durationMs / 1000)
     end if
-    ' Some senders omit duration. Use the player's duration if it is already known.
-    if m.lyricsTask.trackDuration = 0 and m.player.duration <> invalid and m.player.duration > 0
-        m.lyricsTask.trackDuration = int(m.player.duration)
-    end if
+    ' Do not substitute the Roku stream duration: it may differ from the
+    ' source track and incorrectly reject a valid lyrics match.
     m.lyricsTask.requestId = m.lyricsRequestId
     m.lyricsTask.control = "RUN"
 end sub
