@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="LyricsLookupTask" extends="Task">
+    <interface>
+        <field id="trackTitle" type="string" />
+        <field id="requestId" type="integer" />
+        <field id="result" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="LyricsLookupTask.bs" />
+</component>
