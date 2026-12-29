@@ -4,6 +4,9 @@ end sub
 
 sub lookupLyrics()
     title = m.top.trackTitle
+    artist = m.top.trackArtist
+    album = m.top.trackAlbum
+    duration = m.top.trackDuration
     requestId = m.top.requestId
 
     if title = invalid or trimWhitespace(title) = "" then
@@ -11,37 +14,42 @@ sub lookupLyrics()
         return
     end if
 
-    transfer = CreateObject("roUrlTransfer")
-    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    transfer.InitClientCertificates()
-    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.9 (https://github.com/chrin-star/FcastReceiverRoku)")
-    transfer.SetUrl("https://lrclib.net/api/search?q=" + transfer.Escape(title))
-
-    body = transfer.GetToString()
-    statusCode = transfer.GetResponseCode()
-
-    if body = invalid or statusCode < 200 or statusCode >= 300 then
-        m.top.result = { requestId: requestId, status: "error", title: title }
-        return
-    end if
-
-    results = ParseJson(body)
-    if results = invalid or type(results) <> "roArray" or results.Count() = 0 then
-        m.top.result = { requestId: requestId, status: "notfound", title: title }
-        return
-    end if
-
+    ' Prefer LRCLIB's signature lookup when Metrolist supplies artist metadata.
+    ' This task runs independently; it never touches the Roku player or audio pipeline.
     selected = invalid
-    normalizedTitle = LCase(trimWhitespace(title))
-    for each item in results
-        candidateTitle = item.trackName
-        if candidateTitle <> invalid and LCase(trimWhitespace(candidateTitle)) = normalizedTitle then
-            selected = item
-            exit for
+    if artist <> invalid and trimWhitespace(artist) <> ""
+        query = "track_name=" + encodeParam(title) + "&artist_name=" + encodeParam(artist)
+        if album <> invalid and trimWhitespace(album) <> ""
+            query = query + "&album_name=" + encodeParam(album)
         end if
-    end for
+        if duration <> invalid and duration > 0 and duration <= 3600
+            query = query + "&duration=" + duration.ToStr()
+        end if
+        response = fetchLyrics("https://lrclib.net/api/get?" + query)
+        if response.statusCode = 200 and response.body <> invalid
+            selected = ParseJson(response.body)
+        end if
+    end if
 
-    if selected = invalid then
+    ' Fallback search: require an exact title and, when known, a matching artist.
+    if selected = invalid
+        query = "track_name=" + encodeParam(title)
+        if artist <> invalid and trimWhitespace(artist) <> ""
+            query = query + "&artist_name=" + encodeParam(artist)
+        end if
+        if album <> invalid and trimWhitespace(album) <> ""
+            query = query + "&album_name=" + encodeParam(album)
+        end if
+        response = fetchLyrics("https://lrclib.net/api/search?" + query)
+        if response.statusCode = 200 and response.body <> invalid
+            results = ParseJson(response.body)
+            if results <> invalid and type(results) = "roArray"
+                selected = chooseCandidate(results, title, artist, album, duration)
+            end if
+        end if
+    end if
+
+    if selected = invalid
         m.top.result = { requestId: requestId, status: "notfound", title: title }
         return
     end if
@@ -49,13 +57,8 @@ sub lookupLyrics()
     lyrics = selected.syncedLyrics
     if lyrics = invalid or trimWhitespace(lyrics) = "" then lyrics = selected.plainLyrics
 
-    if lyrics = invalid or trimWhitespace(lyrics) = "" then
-        m.top.result = {
-            requestId: requestId,
-            status: "notfound",
-            title: title,
-            artist: selected.artistName
-        }
+    if lyrics = invalid or trimWhitespace(lyrics) = "" or selected.instrumental = true
+        m.top.result = { requestId: requestId, status: "notfound", title: title }
         return
     end if
 
@@ -63,11 +66,79 @@ sub lookupLyrics()
         requestId: requestId,
         status: "ok",
         title: title,
-        artist: selected.artistName,
-        album: selected.albumName,
         lyrics: cleanLyrics(lyrics)
     }
 end sub
+
+function fetchLyrics(url as string) as object
+    transfer = CreateObject("roUrlTransfer")
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    transfer.AddHeader("User-Agent", "FCast-Roku-Receiver/0.1.13 (https://github.com/chrin-star/FcastReceiverRoku)")
+    transfer.SetUrl(url)
+    body = transfer.GetToString()
+    return { body: body, statusCode: transfer.GetResponseCode() }
+end function
+
+function chooseCandidate(results as object, title as string, artist, album, duration)
+    wantedTitle = normalizeText(title)
+    wantedArtist = ""
+    wantedAlbum = ""
+    if artist <> invalid then wantedArtist = normalizeText(artist)
+    if album <> invalid then wantedAlbum = normalizeText(album)
+
+    best = invalid
+    bestScore = -1
+    for each item in results
+        if item.trackName = invalid then continue for
+        if normalizeText(item.trackName) <> wantedTitle then continue for
+
+        score = 10
+        candidateArtist = ""
+        candidateAlbum = ""
+        if item.artistName <> invalid then candidateArtist = normalizeText(item.artistName)
+        if item.albumName <> invalid then candidateAlbum = normalizeText(item.albumName)
+
+        if wantedArtist <> ""
+            if candidateArtist = wantedArtist
+                score = score + 8
+            else if candidateArtist <> "" and (Instr(1, candidateArtist, wantedArtist) > 0 or Instr(1, wantedArtist, candidateArtist) > 0)
+                score = score + 4
+            else
+                continue for
+            end if
+        end if
+
+        if wantedAlbum <> "" and candidateAlbum = wantedAlbum then score = score + 3
+
+        if duration <> invalid and duration > 0 and item.duration <> invalid
+            difference = Abs(item.duration - duration)
+            if difference <= 2
+                score = score + 4
+            else if difference <= 8
+                score = score + 1
+            else if duration > 0
+                score = score - 2
+            end if
+        end if
+
+        if score > bestScore
+            best = item
+            bestScore = score
+        end if
+    end for
+    return best
+end function
+
+function normalizeText(value as string) as string
+    if value = invalid then return ""
+    return LCase(trimWhitespace(value))
+end function
+
+function encodeParam(value as string) as string
+    transfer = CreateObject("roUrlTransfer")
+    return transfer.Escape(value)
+end function
 
 function cleanLyrics(source as string) as string
     output = ""
@@ -82,7 +153,7 @@ function cleanLyrics(source as string) as string
 
         lowerLine = LCase(line)
         isMetadata = Left(lowerLine, 3) = "[ar" or Left(lowerLine, 3) = "[ti" or Left(lowerLine, 3) = "[al" or Left(lowerLine, 3) = "[by" or Left(lowerLine, 3) = "[ve"
-        if line <> "" and not isMetadata then
+        if line <> "" and not isMetadata
             if output <> "" then output = output + Chr(10)
             output = output + line
         end if
@@ -107,4 +178,3 @@ function trimWhitespace(value as string) as string
     if last < first then return ""
     return Mid(value, first, last - first + 1)
 end function
-
