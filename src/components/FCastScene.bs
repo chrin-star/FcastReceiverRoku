@@ -148,6 +148,12 @@ sub requestLyrics(metadata as object)
     m.top.appendChild(m.lyricsTask)
     m.lyricsTask.observeField("result", "onLyricsResult")
     m.lyricsTask.trackTitle = title
+    if metadata <> invalid and type(metadata) = "roAssociativeArray"
+        if metadata.artist <> invalid then m.lyricsTask.trackArtist = metadata.artist
+        if metadata.album <> invalid then m.lyricsTask.trackAlbum = metadata.album
+        if metadata.duration <> invalid then m.lyricsTask.trackDuration = int(metadata.duration)
+        if metadata.durationMs <> invalid then m.lyricsTask.trackDuration = int(metadata.durationMs / 1000)
+    end if
     m.lyricsTask.requestId = m.lyricsRequestId
     m.lyricsTask.control = "RUN"
 end sub
