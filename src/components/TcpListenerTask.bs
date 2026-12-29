@@ -128,6 +128,10 @@ sub listenToTcp()
 					else if opcode = protocol.Opcode.event then
 						packet = new protocol.FCastMessage(protocol.Opcode.event, packetInfo.payload)
 						sendAll(connections, packet)
+					else if opcode = protocol.Opcode.previousTrack then
+						' Receiver extension: request the sender to select the previous queue item.
+						packet = new protocol.FCastMessage(protocol.Opcode.previousTrack, invalid)
+						sendAll(connections, packet)
 					end if
 				end if
 			end if
