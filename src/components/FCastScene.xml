@@ -97,29 +97,29 @@
 
             <Group translation="[568,492]">
                 <Group>
-                    <Poster uri="pkg:/images/player/control-frame.png" width="72" height="68" />
+                    <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFill" width="72" height="68" />
                     <Label text="↶" translation="[0,5]" width="72" height="54" font="font:LargeBoldSystemFont" color="#F4FCFF" horizAlign="center" vertAlign="center" />
                 </Group>
                 <Group translation="[86,0]">
-                    <Poster uri="pkg:/images/player/control-frame.png" width="72" height="68" />
+                    <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFill" width="72" height="68" />
                     <Label text="−10" translation="[0,13]" width="72" height="40" font="font:MediumBoldSystemFont" color="#F4FCFF" horizAlign="center" />
                 </Group>
                 <Group translation="[172,0]">
-                    <Poster uri="pkg:/images/player/control-frame.png" width="82" height="68" />
+                    <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFill" width="82" height="68" />
                     <Poster id="PlayPauseIcon" uri="pkg:/images/player/pause.png" translation="[13,9]" width="56" height="50" />
                 </Group>
                 <Group translation="[268,0]">
-                    <Poster uri="pkg:/images/player/control-frame.png" width="72" height="68" />
+                    <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFill" width="72" height="68" />
                     <Label text="+10" translation="[0,13]" width="72" height="40" font="font:MediumBoldSystemFont" color="#F4FCFF" horizAlign="center" />
                 </Group>
                 <Group translation="[354,0]">
-                    <Poster uri="pkg:/images/player/control-frame.png" width="72" height="68" />
+                    <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFill" width="72" height="68" />
                     <Label text="↪" translation="[0,5]" width="72" height="54" font="font:LargeBoldSystemFont" color="#F4FCFF" horizAlign="center" vertAlign="center" />
                 </Group>
             </Group>
 
             <Group translation="[1030,502]">
-                <Poster uri="pkg:/images/player/control-frame.png" width="138" height="52" />
+                <Poster uri="pkg:/images/player/control-frame.png" loadDisplayMode="scaleToFill" width="138" height="52" />
                 <Label text="*  LETRAS" translation="[0,12]" width="138" height="30" font="font:SmallBoldSystemFont" color="#F4FCFF" horizAlign="center" />
             </Group>
 
