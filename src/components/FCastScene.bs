@@ -20,6 +20,9 @@ sub init()
     m.elapsedTime = m.top.findNode("ElapsedTime")
     m.durationTime = m.top.findNode("DurationTime")
     m.playPauseIcon = m.top.findNode("PlayPauseIcon")
+    m.controlFocusRect = m.top.findNode("ControlFocus")
+    m.controlsFocused = false
+    m.controlIndex = 2
     m.lyricsUi = m.top.findNode("LyricsUI")
     m.lyricsTitle = m.top.findNode("LyricsTrackTitle")
     m.lyricsArtist = m.top.findNode("LyricsTrackArtist")
@@ -124,7 +127,7 @@ sub onPayloadReceived()
         m.hintLabel.text = "PAUSADO  •  OK para continuar"
     else if opcode = protocol.Opcode.resume then
         m.player.control = "resume"
-        m.hintLabel.text = "← Reiniciar canción     •     → Siguiente     •     OK Pausar / Reanudar"
+        m.hintLabel.text = "← Anterior     → Siguiente     ↑ Controles     ↓ Letras"
     else if opcode = protocol.Opcode.stop then
         m.player.control = "stop"
         m.lyricsUi.visible = false
@@ -470,8 +473,62 @@ sub showspinner()
     end if
 end sub
 
+sub updateControlFocus()
+    if m.controlFocusRect = invalid then return
+    offsets = [0, 86, 172, 268, 354]
+    widths = [72, 72, 92, 72, 72]
+    m.controlFocusRect.translation = [offsets[m.controlIndex], 0]
+    m.controlFocusRect.width = widths[m.controlIndex]
+    m.controlFocusRect.visible = m.controlsFocused
+end sub
+
+sub activatePlayerControl()
+    if m.controlIndex = 0
+        sendPreviousTrackRequest()
+    else if m.controlIndex = 1
+        seekPlayerBy(-10)
+    else if m.controlIndex = 2
+        togglePlayback()
+    else if m.controlIndex = 3
+        seekPlayerBy(10)
+    else if m.controlIndex = 4
+        sendCurrentTrackEnded()
+    end if
+end sub
+
+sub sendPreviousTrackRequest()
+    m.tcpTask.sendPacket = { opcode: protocol.Opcode.previousTrack }
+end sub
+
+sub seekPlayerBy(seconds as integer)
+    position = m.player.position
+    if position = invalid then position = 0
+    target = position + seconds
+    if target < 0 then target = 0
+    duration = m.player.duration
+    if duration <> invalid and duration > 0 and target > duration then target = duration
+    m.player.seek = target
+end sub
+
+sub togglePlayback()
+    if m.player.state = "playing" then
+        m.player.control = "pause"
+        m.hintLabel.text = "PAUSADO  •  OK para continuar"
+    else
+        m.player.control = "resume"
+        m.hintLabel.text = "← Anterior     → Siguiente     ↑ Controles     ↓ Letras"
+    end if
+end sub
+
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+
+    if (key = "back" or key = "Back") and m.controlsFocused
+        m.controlsFocused = false
+        updateControlFocus()
+        m.hintLabel.text = "↑ Controles     ↓ Letras     OK Pausar / Reanudar"
+        return true
+    end if
 
     if (key = "back" or key = "Back") and m.lyricsUi.visible
         m.lyricsUi.visible = false
@@ -557,24 +614,43 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     if not m.nowPlayingUi.visible then return false
 
-    if key = "left" or key = "replay" then
-        ' Left: restart the current track. FCast does not define a previous-track command.
+    if m.controlsFocused
+        if key = "left"
+            m.controlIndex = m.controlIndex - 1
+            if m.controlIndex < 0 then m.controlIndex = 4
+            updateControlFocus()
+            return true
+        else if key = "right"
+            m.controlIndex = (m.controlIndex + 1) mod 5
+            updateControlFocus()
+            return true
+        else if key = "up"
+            m.controlsFocused = false
+            updateControlFocus()
+            m.hintLabel.text = "↑ Controles     ↓ Letras     OK Pausar / Reanudar"
+            return true
+        else if key = "OK" or key = "play"
+            activatePlayerControl()
+            return true
+        end if
+        return true
+    end if
+
+    if key = "up"
+        m.controlsFocused = true
+        updateControlFocus()
+        m.hintLabel.text = "←→ Elegir control     OK Activar     ↑ Salir"
+        return true
+    end if
+
+    if key = "left"
+        sendPreviousTrackRequest()
+        return true
+    else if key = "replay"
         m.player.seek = 0
         return true
-    else if key = "right" then
-        ' Right: tell Metrolist that the current item ended so it advances to the next track.
-        if m.currentMediaUrl <> invalid then
-            m.tcpTask.sendPacket = {
-                opcode: protocol.Opcode.event,
-                payload: {
-                    generationTime: utils.getUnixTimestampMs(m.dateTracker),
-                    event: {
-                        type: 1,
-                        item: { url: m.currentMediaUrl }
-                    }
-                }
-            }
-        end if
+    else if key = "right"
+        sendCurrentTrackEnded()
         return true
     else if key = "rewind" or key = "fastforward" then
         ' Dedicated Roku seek keys move by ten seconds.
