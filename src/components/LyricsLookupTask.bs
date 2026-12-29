@@ -17,6 +17,7 @@ sub lookupLyrics()
     ' Prefer LRCLIB's signature lookup when Metrolist supplies artist metadata.
     ' This task runs independently; it never touches the Roku player or audio pipeline.
     selected = invalid
+    lookupFailed = false
     if artist <> invalid and trimWhitespace(artist) <> ""
         query = "track_name=" + encodeParam(title) + "&artist_name=" + encodeParam(artist)
         if album <> invalid and trimWhitespace(album) <> ""
@@ -28,6 +29,8 @@ sub lookupLyrics()
         response = fetchLyrics("https://lrclib.net/api/get?" + query)
         if response.statusCode = 200 and response.body <> invalid
             selected = ParseJson(response.body)
+        else if response.timedOut = true or response.statusCode = 0 or response.statusCode = 429 or response.statusCode >= 500
+            lookupFailed = true
         end if
     end if
 
@@ -46,7 +49,14 @@ sub lookupLyrics()
             if results <> invalid and type(results) = "roArray"
                 selected = chooseCandidate(results, title, artist, album, duration)
             end if
+        else
+            lookupFailed = true
         end if
+    end if
+
+    if selected = invalid and lookupFailed
+        m.top.result = { requestId: requestId, status: "error", title: title }
+        return
     end if
 
     if selected = invalid
