@@ -252,17 +252,16 @@ sub onLyricsResult(event as object)
         m.lyricsShowingTranslation = result.translatedLyrics <> invalid and trimLyricWhitespace(result.translatedLyrics) <> ""
         m.lyricsActiveIndex = -999
 
+        ' Start with the original lyrics. Translation is available with the right arrow,
+        ' but should never replace the source text automatically.
+        m.lyricsShowingTranslation = false
         if m.lyricsIsSynced
             m.lyricsOriginalLines = parseSyncedLyrics(result.lyrics)
-            if m.lyricsShowingTranslation
+            if result.translatedLyrics <> invalid and trimLyricWhitespace(result.translatedLyrics) <> ""
                 m.lyricsTranslatedLines = parseSyncedLyrics(result.translatedLyrics)
             end if
-            if m.lyricsShowingTranslation and m.lyricsTranslatedLines.Count() = m.lyricsOriginalLines.Count()
-                m.lyricsLines = m.lyricsTranslatedLines
-            else
-                m.lyricsShowingTranslation = false
-                m.lyricsLines = m.lyricsOriginalLines
-            end if
+            m.lyricsLines = m.lyricsOriginalLines
+            applySyncedLyricsFonts()
         end if
 
         if m.lyricsIsSynced and m.lyricsLines.Count() > 0
@@ -297,6 +296,42 @@ sub onLyricsResult(event as object)
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
         m.lyricsText.text = "No se pudieron cargar las letras. Comprueba la conexión e inténtalo con otra canción."
+    end if
+end sub
+
+
+sub applySyncedLyricsFonts()
+    if m.lyricsResult = invalid then return
+
+    currentSize = 36
+    sideSize = 25
+    textSize = 34
+    fontPath = m.lyricsResult.displayFontPath
+
+    if m.lyricsShowingTranslation
+        currentSize = 29
+        sideSize = 22
+        textSize = 29
+    else if m.lyricsResult.koreanFontPath <> invalid
+        fontPath = m.lyricsResult.koreanFontPath
+    end if
+
+    if fontPath <> invalid
+        currentFont = CreateObject("roSGNode", "Font")
+        currentFont.uri = fontPath
+        currentFont.size = currentSize
+        m.lyricsCurrent.font = currentFont
+
+        sideFont = CreateObject("roSGNode", "Font")
+        sideFont.uri = fontPath
+        sideFont.size = sideSize
+        m.lyricsPrevious.font = sideFont
+        m.lyricsNext.font = sideFont
+
+        textFont = CreateObject("roSGNode", "Font")
+        textFont.uri = fontPath
+        textFont.size = textSize
+        m.lyricsText.font = textFont
     end if
 end sub
 
@@ -367,12 +402,15 @@ sub updateSyncedLyrics(position)
     if m.lyricsLines = invalid or m.lyricsLines.Count() = 0 then return
     if position = invalid then position = 0
 
+    ' Select the latest timestamp at or before playback position.
+    ' Do not assume the provider returned LRC entries in chronological order.
     activeIndex = -1
+    latestTime = -1
     for i = 0 to m.lyricsLines.Count() - 1
-        if m.lyricsLines[i].time <= position
+        lineTime = m.lyricsLines[i].time
+        if lineTime <= position and lineTime >= latestTime
             activeIndex = i
-        else
-            exit for
+            latestTime = lineTime
         end if
     end for
 
@@ -630,6 +668,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.lyricsShowingTranslation = true
             if m.lyricsIsSynced and m.lyricsTranslatedLines.Count() = m.lyricsOriginalLines.Count()
                 m.lyricsLines = m.lyricsTranslatedLines
+                applySyncedLyricsFonts()
                 m.lyricsActiveIndex = -999
                 updateSyncedLyrics(m.player.position)
             else
@@ -640,6 +679,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.lyricsShowingTranslation = false
             if m.lyricsIsSynced
                 m.lyricsLines = m.lyricsOriginalLines
+                applySyncedLyricsFonts()
                 m.lyricsActiveIndex = -999
                 updateSyncedLyrics(m.player.position)
             else
