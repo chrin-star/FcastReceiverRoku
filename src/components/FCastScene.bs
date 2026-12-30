@@ -224,10 +224,13 @@ sub onLyricsResult(event as object)
         if result.displayFontPath <> invalid
             displayFont = CreateObject("roSGNode", "Font")
             displayFont.uri = result.displayFontPath
-            displayFont.size = 38
-            m.lyricsPrevious.font = displayFont
+            displayFont.size = 44
             m.lyricsCurrent.font = displayFont
-            m.lyricsNext.font = displayFont
+            sideFont = CreateObject("roSGNode", "Font")
+            sideFont.uri = result.displayFontPath
+            sideFont.size = 30
+            m.lyricsPrevious.font = sideFont
+            m.lyricsNext.font = sideFont
         end if
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
@@ -371,16 +374,16 @@ sub updateSyncedLyrics(position)
     previousText = ""
     currentText = "♪"
     nextText = ""
-    if activeIndex > 0 and activeIndex - 1 < m.lyricsLines.Count()
-        previousText = m.lyricsLines[activeIndex - 1].text
+    displayIndex = activeIndex
+    if displayIndex < 0 then displayIndex = 0
+    if displayIndex > 0 and displayIndex - 1 < m.lyricsLines.Count()
+        previousText = m.lyricsLines[displayIndex - 1].text
     end if
-    if activeIndex >= 0 and activeIndex < m.lyricsLines.Count()
-        currentText = "▶  " + m.lyricsLines[activeIndex].text
-    else if activeIndex < 0 and m.lyricsLines.Count() > 0
-        currentText = m.lyricsLines[0].text
+    if displayIndex < m.lyricsLines.Count()
+        currentText = "▶  " + m.lyricsLines[displayIndex].text
     end if
-    if activeIndex + 1 >= 0 and activeIndex + 1 < m.lyricsLines.Count()
-        nextText = m.lyricsLines[activeIndex + 1].text
+    if displayIndex + 1 < m.lyricsLines.Count()
+        nextText = m.lyricsLines[displayIndex + 1].text
     end if
 
     m.lyricsText.visible = false
