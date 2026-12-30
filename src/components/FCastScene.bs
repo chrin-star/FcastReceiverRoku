@@ -261,8 +261,8 @@ sub onLyricsResult(event as object)
                 m.lyricsTranslatedLines = parseSyncedLyrics(result.translatedLyrics)
             end if
             m.lyricsLines = m.lyricsOriginalLines
-            applySyncedLyricsFonts()
         end if
+        applySyncedLyricsFonts()
 
         if m.lyricsIsSynced and m.lyricsLines.Count() > 0
             updateSyncedLyrics(m.player.position)
@@ -666,9 +666,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
         if key = "right" and m.lyricsResult <> invalid and m.lyricsResult.translatedLyrics <> invalid
             m.lyricsShowingTranslation = true
+            applySyncedLyricsFonts()
             if m.lyricsIsSynced and m.lyricsTranslatedLines.Count() = m.lyricsOriginalLines.Count()
                 m.lyricsLines = m.lyricsTranslatedLines
-                applySyncedLyricsFonts()
                 m.lyricsActiveIndex = -999
                 updateSyncedLyrics(m.player.position)
             else
@@ -677,9 +677,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
             return true
         else if key = "left" and m.lyricsResult <> invalid
             m.lyricsShowingTranslation = false
+            applySyncedLyricsFonts()
             if m.lyricsIsSynced
                 m.lyricsLines = m.lyricsOriginalLines
-                applySyncedLyricsFonts()
                 m.lyricsActiveIndex = -999
                 updateSyncedLyrics(m.player.position)
             else
