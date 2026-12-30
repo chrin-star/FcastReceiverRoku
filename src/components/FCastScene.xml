@@ -81,10 +81,10 @@
             <ScrollableText id="LyricsText" translation="[120,205]" width="1040" height="400" font="font:MediumSystemFont" color="#F2F6FA" vertAlign="center" horizAlign="center" />
             <Group id="LyricsSyncedWindow" translation="[120,220]" visible="false">
                 <Label id="LyricsPrevious" translation="[0,18]" width="1040" height="74" font="font:MediumBoldSystemFont" color="#D7E2ED" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
-                <Group id="LyricsCurrentMotion" translation="[0,130]">
-                    <Label id="LyricsCurrent" width="1040" height="100" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+                <Group id="LyricsCurrentMotion" translation="[0,118]">
+                    <Label id="LyricsCurrent" width="1040" height="130" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" vertAlign="center" wrap="true" maxLines="3" />
                 </Group>
-                <Label id="LyricsNext" translation="[0,270]" width="1040" height="74" font="font:MediumBoldSystemFont" color="#D7E2ED" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+                <Label id="LyricsNext" translation="[0,278]" width="1040" height="74" font="font:MediumBoldSystemFont" color="#D7E2ED" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
             </Group>
             <Label id="LyricsStatus" text="" translation="[120,600]" width="1040" height="24" font="font:SmallSystemFont" color="#89BBDD" horizAlign="center" />
             <Label text="↑↓ Artista · OK Confirmar · ← Original · → Español · BACK Volver" translation="[120,636]" width="1040" height="26" horizAlign="center" font="font:SmallSystemFont" color="#8FCFF3" />
