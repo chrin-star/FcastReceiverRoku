@@ -303,15 +303,15 @@ end sub
 sub applySyncedLyricsFonts()
     if m.lyricsResult = invalid then return
 
-    currentSize = 36
-    sideSize = 25
-    textSize = 34
+    currentSize = 39
+    sideSize = 27
+    textSize = 37
     fontPath = m.lyricsResult.displayFontPath
 
     if m.lyricsShowingTranslation
-        currentSize = 29
-        sideSize = 22
-        textSize = 29
+        currentSize = 32
+        sideSize = 24
+        textSize = 32
     else if m.lyricsResult.koreanFontPath <> invalid
         fontPath = m.lyricsResult.koreanFontPath
     end if
