@@ -67,14 +67,26 @@
         </Group>
 
         <Group id="LyricsUI" visible="false">
-            <Rectangle width="1280" height="720" color="#080F1B" />
-            <Rectangle translation="[68,38]" width="1144" height="644" color="#344B64" opacity="0.9" />
-            <Rectangle translation="[73,43]" width="1134" height="634" color="#101D2D" />
-            <Label text="LETRAS" translation="[118,82]" width="1044" height="42" font="font:LargeBoldSystemFont" color="#F1F7FC" />
-            <Label id="LyricsTrackTitle" text="Canción" translation="[120,132]" width="1040" height="38" font="font:MediumBoldSystemFont" color="#8FCFF3" />
-            <Label id="LyricsTrackArtist" text="" translation="[120,170]" width="1040" height="30" font="font:SmallSystemFont" color="#AFC2D5" />
-            <ScrollableText id="LyricsText" translation="[120,220]" width="1040" height="390" font="font:MediumSystemFont" color="#F2F6FA" vertAlign="top" horizAlign="left" />
-            <Label text="↑↓ Elegir artista · OK Confirmar · ← Original · → Español · BACK Volver" translation="[120,628]" width="1040" height="26" horizAlign="center" font="font:SmallSystemFont" color="#8FCFF3" />
+            <Rectangle width="1280" height="720" color="#070D19" />
+            <Rectangle translation="[48,28]" width="1184" height="664" color="#263F5A" opacity="0.72" />
+            <Rectangle translation="[54,34]" width="1172" height="652" color="#101C2C" />
+            <Rectangle translation="[54,34]" width="1172" height="4" color="#78BCEB" opacity="0.78" />
+            <Label text="LETRAS" translation="[120,66]" width="1040" height="40" font="font:LargeBoldSystemFont" color="#F3F8FD" horizAlign="center" />
+            <Label id="LyricsTrackTitle" text="Canción" translation="[120,112]" width="1040" height="38" font="font:MediumBoldSystemFont" color="#9AD8FA" horizAlign="center" />
+            <Label id="LyricsTrackArtist" text="" translation="[120,151]" width="1040" height="28" font="font:SmallSystemFont" color="#B8C9D9" horizAlign="center" />
+            <ScrollableText id="LyricsText" translation="[120,205]" width="1040" height="400" font="font:MediumSystemFont" color="#F2F6FA" vertAlign="center" horizAlign="center" />
+            <Group id="LyricsSyncedWindow" translation="[120,220]" visible="false">
+                <Label id="LyricsPrevious" translation="[0,18]" width="1040" height="74" font="font:MediumBoldSystemFont" color="#D7E2ED" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+                <Group id="LyricsCurrentMotion" translation="[0,130]">
+                    <Label id="LyricsCurrent" width="1040" height="100" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+                </Group>
+                <Label id="LyricsNext" translation="[0,270]" width="1040" height="74" font="font:MediumBoldSystemFont" color="#D7E2ED" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+            </Group>
+            <Label id="LyricsStatus" text="" translation="[120,600]" width="1040" height="24" font="font:SmallSystemFont" color="#89BBDD" horizAlign="center" />
+            <Label text="↑↓ Artista · OK Confirmar · ← Original · → Español · BACK Volver" translation="[120,636]" width="1040" height="26" horizAlign="center" font="font:SmallSystemFont" color="#8FCFF3" />
+            <Animation id="LyricsLinePulse" duration="0.24" repeat="false">
+                <Vector2DFieldInterpolator fieldToInterp="scale" target="LyricsCurrentMotion" key="[0.0, 1.0]" keyValue="[0.96, 0.96, 1.0, 1.0]" />
+            </Animation>
         </Group>
 
         <Group id="HomeUI">
