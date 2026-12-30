@@ -72,6 +72,41 @@ sub lookupLyrics()
         end if
     end if
 
+    ' Korean titles can be indexed under a romanized/alternate title in LRCLIB.
+    ' The broad keyword endpoint searches across title, artist and album fields,
+    ' so it can still find a record when exact Hangul title matching fails.
+    if selected = invalid and containsHangul(title)
+        broadQuery = title
+        if artist <> invalid and trimWhitespace(artist) <> ""
+            broadQuery = broadQuery + " " + artist
+        end if
+        response = fetchLyrics("https://lrclib.net/api/search?q=" + encodeParam(broadQuery))
+        if response.statusCode = 200 and response.body <> invalid
+            koreanResults = ParseJson(response.body)
+            if koreanResults <> invalid and type(koreanResults) = "roArray" and koreanResults.Count() > 0
+                if artist <> invalid and trimWhitespace(artist) <> ""
+                    selected = chooseKoreanCandidate(koreanResults, artist, album, duration)
+                else
+                    koreanArtists = findSearchArtistOptions(koreanResults)
+                    if koreanArtists.Count() = 1
+                        selected = chooseKoreanCandidate(koreanResults, koreanArtists[0], album, duration)
+                    else if koreanArtists.Count() > 1
+                        m.top.result = {
+                            requestId: requestId,
+                            status: "ambiguous",
+                            title: title,
+                            artists: "",
+                            artistOptions: koreanArtists
+                        }
+                        return
+                    end if
+                end if
+            end if
+        else if response.timedOut = true or response.statusCode = 0 or response.statusCode = 429 or response.statusCode >= 500
+            lookupFailed = true
+        end if
+    end if
+
     if selected = invalid and lookupFailed
         m.top.result = { requestId: requestId, status: "error", title: title }
         return
@@ -333,6 +368,54 @@ function chooseCandidate(results as object, title as string, artist, album, dura
 
         ' LRCLIB search results are relevance ordered. Keep the first result
         ' when metadata is sparse rather than rejecting every duplicate title.
+        if score > bestScore
+            best = item
+            bestScore = score
+        end if
+    end for
+    return best
+end function
+
+function findSearchArtistOptions(results as object) as object
+    found = []
+    for each item in results
+        if item.artistName = invalid or trimWhitespace(item.artistName) = "" then continue for
+        artistName = trimWhitespace(item.artistName)
+        exists = false
+        for each existing in found
+            if normalizeText(existing) = normalizeText(artistName) then exists = true
+        end for
+        if not exists then found.Push(artistName)
+        if found.Count() >= 5 then exit for
+    end for
+    return found
+end function
+
+function chooseKoreanCandidate(results as object, artist as string, album, duration)
+    wantedArtist = normalizeText(artist)
+    wantedAlbum = ""
+    if album <> invalid then wantedAlbum = normalizeText(album)
+    best = invalid
+    bestScore = -1
+    for each item in results
+        if item.trackName = invalid or item.artistName = invalid then continue for
+        candidateArtist = normalizeText(item.artistName)
+        if candidateArtist <> wantedArtist and Instr(1, candidateArtist, wantedArtist) = 0 and Instr(1, wantedArtist, candidateArtist) = 0 then continue for
+        score = 100
+        if candidateArtist = wantedArtist then score = score + 30
+        candidateAlbum = ""
+        if item.albumName <> invalid then candidateAlbum = normalizeText(item.albumName)
+        if wantedAlbum <> "" and candidateAlbum = wantedAlbum then score = score + 12
+        if duration <> invalid and duration > 0 and item.duration <> invalid
+            difference = Abs(item.duration - duration)
+            if difference <= 3
+                score = score + 20
+            else if difference <= 12
+                score = score + 8
+            else if difference > 30
+                continue for
+            end if
+        end if
         if score > bestScore
             best = item
             bestScore = score
