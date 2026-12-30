@@ -175,6 +175,9 @@ sub requestLyrics(metadata as object)
 
     m.lyricsRequestId = m.lyricsRequestId + 1
     m.lyricsResult = invalid
+    m.lyricsSyncedWindow.visible = false
+    m.lyricsText.visible = true
+    m.lyricsStatus.text = ""
     m.lyricsTitle.text = "Buscando letras..."
     m.lyricsArtist.text = ""
     m.lyricsText.text = "Buscando letras para esta canción..."
@@ -231,6 +234,7 @@ sub onLyricsResult(event as object)
             sideFont.size = 30
             m.lyricsPrevious.font = sideFont
             m.lyricsNext.font = sideFont
+            if result.koreanFontPath = invalid then m.lyricsText.font = displayFont
         end if
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
@@ -262,6 +266,9 @@ sub onLyricsResult(event as object)
             updateSyncedLyrics(m.player.position)
         else
             m.lyricsIsSynced = false
+            m.lyricsSyncedWindow.visible = false
+            m.lyricsText.visible = true
+            m.lyricsStatus.text = "LETRA COMPLETA"
             if m.lyricsShowingTranslation
                 m.lyricsText.text = result.translatedLyrics
             else
@@ -276,10 +283,14 @@ sub onLyricsResult(event as object)
         m.lyricsCandidateIndex = 0
         showAmbiguousArtistChoices()
     else if result.status = "notfound"
+        m.lyricsSyncedWindow.visible = false
+        m.lyricsText.visible = true
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
         m.lyricsText.text = "No se encontraron letras para esta canción."
     else
+        m.lyricsSyncedWindow.visible = false
+        m.lyricsText.visible = true
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
         m.lyricsText.text = "No se pudieron cargar las letras. Comprueba la conexión e inténtalo con otra canción."
