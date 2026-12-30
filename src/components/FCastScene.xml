@@ -6,7 +6,10 @@
         <Player id="videoPlayback" width="1280" height="720" />
 
         <Group id="NowPlayingUI" visible="false">
-            <Rectangle width="1280" height="720" color="#0B1220" />
+            <Rectangle width="1280" height="720" color="#091321" />
+            <Rectangle translation="[0,0]" width="1280" height="6" color="#5B9BC7" opacity="0.85" />
+            <Rectangle translation="[520,142]" width="700" height="430" color="#17283B" opacity="0.82" />
+            <Rectangle translation="[525,147]" width="690" height="420" color="#101D2D" opacity="0.94" />
             <Rectangle translation="[0,0]" width="1280" height="220" color="#111E30" opacity="0.62" />
             <Rectangle translation="[0,620]" width="1280" height="100" color="#080F1B" opacity="0.55" />
 
@@ -14,25 +17,26 @@
             <Label text="/" translation="[210,82]" width="24" height="30" font="font:MediumSystemFont" color="#71869E" />
             <Label text="AHORA SUENA" translation="[246,82]" width="280" height="30" font="font:MediumBoldSystemFont" color="#AFC3D8" />
 
-            <Rectangle translation="[101,160]" width="382" height="382" color="#24364B" opacity="0.85" />
-            <Rectangle translation="[106,165]" width="372" height="372" color="#52677E" opacity="0.42" />
+            <Rectangle translation="[96,155]" width="392" height="392" color="#0B101A" opacity="0.55" />
+            <Rectangle translation="[101,160]" width="382" height="382" color="#294762" opacity="0.92" />
+            <Rectangle translation="[106,165]" width="372" height="372" color="#7EA7C6" opacity="0.22" />
             <Poster id="ArtworkPoster" uri="pkg:/images/logo.png" translation="[112,171]" width="360" height="360" loadDisplayMode="scaleToFit" />
 
             <Label text="REPRODUCIENDO DESDE METROLIST" translation="[548,176]" width="620" height="28" font="font:SmallBoldSystemFont" color="#8FCFF3" />
             <Label id="TrackTitle" text="Reproduciendo" translation="[548,222]" width="620" height="100" font="font:LargeBoldSystemFont" color="#F4F7FC" wrap="true" maxLines="2" />
             <Label id="TrackArtist" text="Audio enviado desde Metrolist" translation="[550,344]" width="610" height="38" font="font:MediumSystemFont" color="#AABBCD" wrap="true" maxLines="1" />
 
-            <Rectangle translation="[548,430]" width="620" height="7" color="#29384B" />
+            <Rectangle translation="[548,430]" width="620" height="7" color="#31465C" />
             <Rectangle id="ProgressTrack" translation="[548,430]" width="620" height="7" color="#29384B" />
-            <Rectangle id="ProgressFill" translation="[548,430]" width="0" height="7" color="#A9DDF7" />
+            <Rectangle id="ProgressFill" translation="[548,430]" width="0" height="7" color="#91D2F5" />
             <Label id="ElapsedTime" text="0:00" translation="[548,449]" width="110" height="26" font="font:SmallSystemFont" color="#E0EAF4" />
             <Label id="DurationTime" text="0:00" translation="[1068,449]" width="100" height="26" horizAlign="right" font="font:SmallSystemFont" color="#AABBCD" />
 
             <Group translation="[568,498]">
                 <Rectangle id="ControlFocus" translation="[172,0]" width="92" height="68" color="#8FCFF3" opacity="0.28" visible="false" />
                 <Group>
-                    <Rectangle width="72" height="68" color="#1B2A3D" />
-                    <Rectangle translation="[1,1]" width="70" height="66" color="#26394F" />
+                    <Rectangle width="72" height="68" color="#20364D" />
+                    <Rectangle translation="[1,1]" width="70" height="66" color="#2C4964" />
                     <Poster uri="pkg:/images/player/rewind.png" translation="[18,17]" width="36" height="34" />
                 </Group>
                 <Group translation="[86,0]">
@@ -41,8 +45,8 @@
                     <Poster uri="pkg:/images/player/minus10.png" translation="[17,17]" width="38" height="34" />
                 </Group>
                 <Group translation="[172,0]">
-                    <Rectangle width="92" height="68" color="#52718D" />
-                    <Rectangle translation="[1,1]" width="90" height="66" color="#345675" />
+                    <Rectangle width="92" height="68" color="#426F91" />
+                    <Rectangle translation="[1,1]" width="90" height="66" color="#315875" />
                     <Poster id="PlayPauseIcon" uri="pkg:/images/player/pause.png" translation="[26,14]" width="40" height="40" />
                 </Group>
                 <Group translation="[268,0]">
