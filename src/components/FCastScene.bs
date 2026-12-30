@@ -221,8 +221,11 @@ sub onLyricsResult(event as object)
         if result.koreanFontPath <> invalid
             koreanFont = CreateObject("roSGNode", "Font")
             koreanFont.uri = result.koreanFontPath
-            koreanFont.size = 30
+            koreanFont.size = 34
             m.lyricsText.font = koreanFont
+            m.lyricsPrevious.font = koreanFont
+            m.lyricsCurrent.font = koreanFont
+            m.lyricsNext.font = koreanFont
         end if
         if result.displayFontPath <> invalid
             displayFont = CreateObject("roSGNode", "Font")
