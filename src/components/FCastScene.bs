@@ -27,6 +27,12 @@ sub init()
     m.lyricsTitle = m.top.findNode("LyricsTrackTitle")
     m.lyricsArtist = m.top.findNode("LyricsTrackArtist")
     m.lyricsText = m.top.findNode("LyricsText")
+    m.lyricsSyncedWindow = m.top.findNode("LyricsSyncedWindow")
+    m.lyricsPrevious = m.top.findNode("LyricsPrevious")
+    m.lyricsCurrent = m.top.findNode("LyricsCurrent")
+    m.lyricsNext = m.top.findNode("LyricsNext")
+    m.lyricsPulse = m.top.findNode("LyricsLinePulse")
+    m.lyricsStatus = m.top.findNode("LyricsStatus")
     m.lyricsRequestId = 0
     m.lyricsTask = invalid
     m.lyricsResult = invalid
@@ -215,6 +221,14 @@ sub onLyricsResult(event as object)
             koreanFont.size = 30
             m.lyricsText.font = koreanFont
         end if
+        if result.displayFontPath <> invalid
+            displayFont = CreateObject("roSGNode", "Font")
+            displayFont.uri = result.displayFontPath
+            displayFont.size = 38
+            m.lyricsPrevious.font = displayFont
+            m.lyricsCurrent.font = displayFont
+            m.lyricsNext.font = displayFont
+        end if
         m.lyricsTitle.text = result.title
         m.lyricsArtist.text = ""
         if result.artist <> invalid and result.artist <> ""
@@ -283,7 +297,10 @@ sub showAmbiguousArtistChoices()
         display = display + prefix + m.lyricsArtistOptions[i] + Chr(10)
     end for
     display = display + Chr(10) + "Así evitaré mostrar una letra de otra canción."
+    m.lyricsSyncedWindow.visible = false
+    m.lyricsText.visible = true
     m.lyricsText.text = display
+    m.lyricsStatus.text = "SELECCIONA LA VERSIÓN CORRECTA"
 end sub
 
 
@@ -351,16 +368,28 @@ sub updateSyncedLyrics(position)
     if activeIndex < 0 then lastIndex = 2
     if lastIndex > m.lyricsLines.Count() - 1 then lastIndex = m.lyricsLines.Count() - 1
 
-    displayText = ""
-    for i = firstIndex to lastIndex
-        prefix = "   "
-        if i = activeIndex then prefix = "▶  "
-        if displayText <> "" then displayText = displayText + Chr(10) + Chr(10)
-        displayText = displayText + prefix + m.lyricsLines[i].text
-    end for
+    previousText = ""
+    currentText = "♪"
+    nextText = ""
+    if activeIndex > 0 and activeIndex - 1 < m.lyricsLines.Count()
+        previousText = m.lyricsLines[activeIndex - 1].text
+    end if
+    if activeIndex >= 0 and activeIndex < m.lyricsLines.Count()
+        currentText = "▶  " + m.lyricsLines[activeIndex].text
+    else if activeIndex < 0 and m.lyricsLines.Count() > 0
+        currentText = m.lyricsLines[0].text
+    end if
+    if activeIndex + 1 >= 0 and activeIndex + 1 < m.lyricsLines.Count()
+        nextText = m.lyricsLines[activeIndex + 1].text
+    end if
 
-    if displayText = "" then displayText = "♪"
-    m.lyricsText.text = displayText
+    m.lyricsText.visible = false
+    m.lyricsSyncedWindow.visible = true
+    m.lyricsPrevious.text = previousText
+    m.lyricsCurrent.text = currentText
+    m.lyricsNext.text = nextText
+    m.lyricsStatus.text = "♪  LETRA SINCRONIZADA"
+    if m.lyricsPulse <> invalid then m.lyricsPulse.control = "start"
 end sub
 
 
