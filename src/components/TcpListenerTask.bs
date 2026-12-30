@@ -82,7 +82,13 @@ sub listenToTcp()
 							packet = protocol.DecodeBytes(state.buffer)
 							if packet = invalid then exit while
 
-							m.top.payload = packet
+							' FCast heartbeat: answer immediately on the same socket.
+							if packet.opcode = protocol.Opcode.ping then
+								pongPacket = new protocol.FCastMessage(protocol.Opcode.pong, invalid)
+								sendOne(conn, pongPacket)
+							else
+								m.top.payload = packet
+							end if
 							consumed = packet.consumedByteLength()
 							if consumed <= 0 or consumed > state.buffer.count() then exit while
 							state.buffer = state.buffer.Slice(consumed, state.buffer.count())
@@ -121,6 +127,10 @@ sub listenToTcp()
 						sendAll(connections, packet)
 					else if opcode = protocol.Opcode.event then
 						packet = new protocol.FCastMessage(protocol.Opcode.event, packetInfo.payload)
+						sendAll(connections, packet)
+					else if opcode = protocol.Opcode.previousTrack then
+						' Receiver extension: request the sender to select the previous queue item.
+						packet = new protocol.FCastMessage(protocol.Opcode.previousTrack, invalid)
 						sendAll(connections, packet)
 					end if
 				end if
