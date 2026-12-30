@@ -485,7 +485,7 @@ end sub
 
 sub activatePlayerControl()
     if m.controlIndex = 0
-        sendPreviousTrackRequest()
+        restartCurrentTrack()
     else if m.controlIndex = 1
         seekPlayerBy(-10)
     else if m.controlIndex = 2
@@ -497,8 +497,8 @@ sub activatePlayerControl()
     end if
 end sub
 
-sub sendPreviousTrackRequest()
-    m.tcpTask.sendPacket = { opcode: protocol.Opcode.previousTrack }
+sub restartCurrentTrack()
+    m.player.seek = 0
 end sub
 
 sub seekPlayerBy(seconds as integer)
@@ -658,7 +658,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = "left"
-        sendPreviousTrackRequest()
+        restartCurrentTrack()
         return true
     else if key = "replay"
         m.player.seek = 0
