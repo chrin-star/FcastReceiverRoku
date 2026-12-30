@@ -6,34 +6,37 @@
         <Player id="videoPlayback" width="1280" height="720" />
 
         <Group id="NowPlayingUI" visible="false">
-            <Rectangle width="1280" height="720" color="#091321" />
-            <Rectangle translation="[0,0]" width="1280" height="6" color="#5B9BC7" opacity="0.85" />
-            <Rectangle translation="[520,142]" width="700" height="430" color="#17283B" opacity="0.82" />
-            <Rectangle translation="[525,147]" width="690" height="420" color="#101D2D" opacity="0.94" />
-            <Rectangle translation="[0,0]" width="1280" height="220" color="#111E30" opacity="0.62" />
-            <Rectangle translation="[0,620]" width="1280" height="100" color="#080F1B" opacity="0.55" />
+            <Rectangle width="1280" height="720" color="#070D20" />
+            <Rectangle translation="[0,0]" width="1280" height="720" color="#102B58" opacity="0.20" />
+            <Rectangle translation="[0,0]" width="1280" height="5" color="#43C9F5" opacity="0.95" />
+            <Rectangle translation="[510,128]" width="728" height="466" color="#294C83" opacity="0.62" />
+            <Rectangle translation="[516,134]" width="716" height="454" color="#101D43" opacity="0.96" />
+            <Rectangle translation="[516,134]" width="716" height="3" color="#4ABDEB" opacity="0.7" />
+            <Rectangle translation="[0,0]" width="1280" height="170" color="#142B58" opacity="0.45" />
+            <Rectangle translation="[0,620]" width="1280" height="100" color="#050B1B" opacity="0.72" />
 
             <Label text="FCast" translation="[112,82]" width="92" height="30" font="font:MediumBoldSystemFont" color="#F3F7FC" />
             <Label text="/" translation="[210,82]" width="24" height="30" font="font:MediumSystemFont" color="#71869E" />
             <Label text="AHORA SUENA" translation="[246,82]" width="280" height="30" font="font:MediumBoldSystemFont" color="#AFC3D8" />
 
-            <Rectangle translation="[96,155]" width="392" height="392" color="#0B101A" opacity="0.55" />
-            <Rectangle translation="[101,160]" width="382" height="382" color="#294762" opacity="0.92" />
-            <Rectangle translation="[106,165]" width="372" height="372" color="#7EA7C6" opacity="0.22" />
-            <Poster id="ArtworkPoster" uri="pkg:/images/logo.png" translation="[112,171]" width="360" height="360" loadDisplayMode="scaleToFit" />
+            <Rectangle translation="[88,146]" width="410" height="410" color="#050A18" opacity="0.72" />
+            <Rectangle translation="[94,152]" width="398" height="398" color="#315F9A" opacity="0.92" />
+            <Rectangle translation="[100,158]" width="386" height="386" color="#13284B" opacity="0.92" />
+            <Poster id="ArtworkPoster" uri="pkg:/images/logo.png" translation="[106,164]" width="374" height="374" loadDisplayMode="scaleToFit" />
 
             <Label text="REPRODUCIENDO DESDE METROLIST" translation="[548,176]" width="620" height="28" font="font:SmallBoldSystemFont" color="#8FCFF3" />
             <Label id="TrackTitle" text="Reproduciendo" translation="[548,222]" width="620" height="100" font="font:LargeBoldSystemFont" color="#F4F7FC" wrap="true" maxLines="2" />
             <Label id="TrackArtist" text="Audio enviado desde Metrolist" translation="[550,344]" width="610" height="38" font="font:MediumSystemFont" color="#AABBCD" wrap="true" maxLines="1" />
 
-            <Rectangle translation="[548,430]" width="620" height="7" color="#31465C" />
-            <Rectangle id="ProgressTrack" translation="[548,430]" width="620" height="7" color="#29384B" />
-            <Rectangle id="ProgressFill" translation="[548,430]" width="0" height="7" color="#91D2F5" />
+            <Rectangle translation="[548,430]" width="620" height="12" color="#0A1530" opacity="0.95" />
+            <Rectangle id="ProgressTrack" translation="[548,432]" width="620" height="8" color="#263E70" />
+            <Rectangle id="ProgressFill" translation="[548,432]" width="0" height="8" color="#4CD8FF" />
             <Label id="ElapsedTime" text="0:00" translation="[548,449]" width="110" height="26" font="font:SmallSystemFont" color="#E0EAF4" />
             <Label id="DurationTime" text="0:00" translation="[1068,449]" width="100" height="26" horizAlign="right" font="font:SmallSystemFont" color="#AABBCD" />
 
             <Group translation="[568,498]">
-                <Rectangle id="ControlFocus" translation="[172,0]" width="92" height="68" color="#8FCFF3" opacity="0.28" visible="false" />
+                <Rectangle translation="[-8,-8]" width="450" height="84" color="#0A1530" opacity="0.58" />
+                <Rectangle id="ControlFocus" translation="[172,-5]" width="102" height="78" color="#39C9F5" opacity="0.30" visible="false" />
                 <Group>
                     <Rectangle width="72" height="68" color="#20364D" />
                     <Rectangle translation="[1,1]" width="70" height="66" color="#2C4964" />
@@ -62,8 +65,8 @@
             </Group>
 
             <Group translation="[1030,506]">
-                <Rectangle width="138" height="54" color="#52718D" />
-                <Rectangle translation="[1,1]" width="136" height="52" color="#345675" />
+                <Rectangle width="138" height="54" color="#39BCEB" />
+                <Rectangle translation="[1,1]" width="136" height="52" color="#174C7B" />
                 <Label text="↓  LETRAS" translation="[0,13]" width="138" height="30" font="font:SmallBoldSystemFont" color="#F3F8FC" horizAlign="center" />
             </Group>
 
@@ -71,23 +74,26 @@
         </Group>
 
         <Group id="LyricsUI" visible="false">
-            <Rectangle width="1280" height="720" color="#070D19" />
-            <Rectangle translation="[48,28]" width="1184" height="664" color="#263F5A" opacity="0.72" />
-            <Rectangle translation="[54,34]" width="1172" height="652" color="#101C2C" />
-            <Rectangle translation="[54,34]" width="1172" height="4" color="#78BCEB" opacity="0.78" />
-            <Label text="LETRAS" translation="[120,66]" width="1040" height="40" font="font:LargeBoldSystemFont" color="#F3F8FD" horizAlign="center" />
-            <Label id="LyricsTrackTitle" text="Canción" translation="[120,112]" width="1040" height="38" font="font:MediumBoldSystemFont" color="#9AD8FA" horizAlign="center" />
-            <Label id="LyricsTrackArtist" text="" translation="[120,151]" width="1040" height="28" font="font:SmallSystemFont" color="#B8C9D9" horizAlign="center" />
-            <ScrollableText id="LyricsText" translation="[120,205]" width="1040" height="400" font="font:MediumSystemFont" color="#F2F6FA" vertAlign="center" horizAlign="center" />
-            <Group id="LyricsSyncedWindow" translation="[120,220]" visible="false">
-                <Label id="LyricsPrevious" translation="[0,18]" width="1040" height="74" font="font:MediumBoldSystemFont" color="#D7E2ED" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
-                <Group id="LyricsCurrentMotion" translation="[0,118]">
-                    <Label id="LyricsCurrent" width="1040" height="130" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" vertAlign="center" wrap="true" maxLines="3" />
+            <Rectangle width="1280" height="720" color="#050B1D" />
+            <Rectangle width="1280" height="720" color="#163B7C" opacity="0.22" />
+            <Rectangle translation="[28,18]" width="1224" height="684" color="#3865A8" opacity="0.70" />
+            <Rectangle translation="[34,24]" width="1212" height="672" color="#0B1740" opacity="0.97" />
+            <Rectangle translation="[34,24]" width="1212" height="5" color="#42C9F4" opacity="0.92" />
+            <Rectangle translation="[34,24]" width="1212" height="672" color="#1A3A76" opacity="0.12" />
+            <Label text="LETRAS" translation="[90,48]" width="1100" height="42" font="font:LargeBoldSystemFont" color="#F4FAFF" horizAlign="center" />
+            <Rectangle translation="[500,98]" width="280" height="3" color="#38C9F5" opacity="0.82" />
+            <Label id="LyricsTrackTitle" text="Canción" translation="[90,112]" width="1100" height="42" font="font:MediumBoldSystemFont" color="#91DFFF" horizAlign="center" />
+            <Label id="LyricsTrackArtist" text="" translation="[90,154]" width="1100" height="30" font="font:SmallSystemFont" color="#B7C9E8" horizAlign="center" />
+            <ScrollableText id="LyricsText" translation="[76,196]" width="1128" height="424" font="font:MediumSystemFont" color="#F4F8FF" vertAlign="center" horizAlign="center" />
+            <Group id="LyricsSyncedWindow" translation="[76,188]" visible="false">
+                <Label id="LyricsPrevious" translation="[0,0]" width="1128" height="82" font="font:MediumBoldSystemFont" color="#D7E5FA" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+                <Group id="LyricsCurrentMotion" translation="[0,92]">
+                    <Label id="LyricsCurrent" width="1128" height="172" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" vertAlign="center" wrap="true" maxLines="3" />
                 </Group>
-                <Label id="LyricsNext" translation="[0,278]" width="1040" height="74" font="font:MediumBoldSystemFont" color="#D7E2ED" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+                <Label id="LyricsNext" translation="[0,276]" width="1128" height="82" font="font:MediumBoldSystemFont" color="#D7E5FA" opacity="0.1" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
             </Group>
-            <Label id="LyricsStatus" text="" translation="[120,600]" width="1040" height="24" font="font:SmallSystemFont" color="#89BBDD" horizAlign="center" />
-            <Label text="↑↓ Artista · OK Confirmar · ← Original · → Español · BACK Volver" translation="[120,636]" width="1040" height="26" horizAlign="center" font="font:SmallSystemFont" color="#8FCFF3" />
+            <Label id="LyricsStatus" text="" translation="[90,622]" width="1100" height="24" font="font:SmallSystemFont" color="#83D8F8" horizAlign="center" />
+            <Label text="↑↓ Artista · OK Confirmar · ← Original · → Español · BACK Volver" translation="[90,654]" width="1100" height="26" horizAlign="center" font="font:SmallSystemFont" color="#91CFF2" />
             <Animation id="LyricsLinePulse" duration="0.24" repeat="false">
                 <Vector2DFieldInterpolator fieldToInterp="scale" target="LyricsCurrentMotion" key="[0.0, 1.0]" keyValue="[0.96, 0.96, 1.0, 1.0]" />
             </Animation>
