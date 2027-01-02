@@ -1,4 +1,3 @@
-
 ## Install
 The methods of installing this channel are (from most to least stable)...
 
@@ -13,16 +12,20 @@ To sideload a Roku channel from zip, see ["upload your app to the roku"](https:/
 
 ### Building from source
 
-
 1. `npm install` to install dependencies
-2. `npx ropm install` To prepare/organize roku packages into the correct place
-3. `npm run build` to run the production build/generate the .zip
+2. `npx ropm install` to prepare/organize Roku packages into the correct place
+3. `npm run build` to run the production build and generate the .zip
 
+### Build with GitHub Actions
+
+The CI workflow builds the installable Roku channel ZIP on pushes to `main` and `fix/**`, and on pull requests targeting `main`. After a successful run, download the `FCast-Roku-Channel` artifact from that run's **Artifacts** section. The ZIP can then be sideloaded to a Roku device in developer mode.
+
+A successful build only confirms that the channel compiles and packages; it does not confirm playback or device discovery on a physical Roku.
 
 <details>
 <summary>Super-manual stuff</summary>
 
-To deploy to a roku device in dev mode manually:
+To deploy to a Roku device in dev mode manually:
 `bsc --deploy --host <IP ADDRESS> --password <PASSWORD>`
 
 </details>
@@ -53,26 +56,22 @@ ROKU_PASSWORD=<development password you set when enabling dev mode>
 
 The build and run and debug tooling within vscode works to allow you build and run (in debug mode) the roku channel on a real device.
 
-Manual builds can be generated for upload to the tv using `npm run build:dev`. Uploading this way may not provide all of the debugging features, line highlighting on errors, or other niceties of the extension.
+Manual builds can be generated for upload to the TV using `npm run build:dev`. Uploading this way may not provide all of the debugging features, line highlighting on errors, or other niceties of the extension.
 
 ### Troubleshooting
-Sometimes, simply running a dev build can help get things un-stuck if "build and run" from vscode causes the tv to make the "roku bonk" noise but the channel doesn't open. Checking the extension logs are another way to potentially get more info on what happened 
-
+Sometimes, simply running a dev build can help get things unstuck if "build and run" from vscode causes the TV to make the "Roku bonk" noise but the channel doesn't open. Checking the extension logs are another way to potentially get more info on what happened.
 
 ## Testing Options
-
-Testing protocol support can be done in several ways
+Testing protocol support can be done in several ways.
 
 printf + netcat with big buck bunny url from google:
 ```
-printf "\x73\x00\x00\x00\x01{\"container\":\"video/mp4\",\"url\":\"http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4\"}" | nc IP_ADDRESS 46899
+printf "\\x73\\x00\\x00\\x00\\x01{\\\"container\\\":\\\"video/mp4\\\",\\\"url\\\":\\\"http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4\\\"}" | nc IP_ADDRESS 46899
 ```
 
 [FCast Sender terminal client](https://gitlab.futo.org/videostreaming/fcast/-/tree/master/senders/terminal?ref_type=heads) (rust):
 
-
 Using an app with support, such as Grayjay
-
 
 ## Credits, Licensing, and Disclaimers
 
@@ -80,6 +79,6 @@ Thanks to FUTO for making the open source FCast protocol!
 
 Thanks to @vadymbl for writing the [video player UI](https://github.com/vadymbl/roku-custom-video)(BSD-0 Licensed) and sample channel that was used as the basis for this project's own player UI.
 
-Thanks to the Roku Developers for the documentation of the brightscript language and hello world sample code this channel used to get started.
+Thanks to the Roku Developers for the documentation of the BrightScript language and hello world sample code this channel used to get started.
 
 Minimal or no AI was used in the main branch of this channel (attempts were made and they were not good enough to continue trying).

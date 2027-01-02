@@ -3,13 +3,66 @@
 	<script type="text/brightscript" uri="pkg:/components/FCastScene.bs" />
 
 	<children>
-		<Rectangle id="Background" width="1280" height="720" color="0x000000FF" />
+		<Rectangle id="Background" width="1280" height="720" color="0x080B12FF" />
 		<Player
 			id="videoPlayback"
 			width="1280"
 			height="720"
 		/>
-		
+
+		<Group id="NowPlayingUI" visible="false">
+			<Rectangle width="1280" height="720" color="0x080B12FF" />
+			<Rectangle width="1280" height="8" translation="[0, 0]" color="0x6C8DFFFF" />
+			<Poster
+				id="ArtworkPoster"
+				uri="pkg:/images/logo.png"
+				translation="[170, 145]"
+				width="430"
+				height="430"
+			/>
+			<Label
+				id="TrackTitle"
+				text="Reproduciendo"
+				translation="[680, 245]"
+				width="500"
+				height="70"
+				font="font:LargeBoldSystemFont"
+				color="0xFFFFFFFF"
+				wrap="true"
+				maxLines="2"
+			/>
+			<Label
+				id="TrackArtist"
+				text="Audio enviado desde Metrolist"
+				translation="[680, 340]"
+				width="500"
+				height="55"
+				font="font:MediumSystemFont"
+				color="0xB8C1D1FF"
+				wrap="true"
+				maxLines="2"
+			/>
+			<Rectangle width="500" height="2" translation="[680, 440]" color="0x344052FF" />
+			<Label
+				id="ControlHint"
+				text="← / →  Buscar 10 segundos     •     OK  Pausar"
+				translation="[680, 475]"
+				width="520"
+				height="55"
+				font="font:SmallSystemFont"
+				color="0x8EA7DFFF"
+				wrap="true"
+			/>
+			<Label
+				text="Para cambiar de canción, usa Siguiente en Metrolist"
+				translation="[680, 545]"
+				width="520"
+				height="50"
+				font="font:SmallSystemFont"
+				color="0x7D8798FF"
+				wrap="true"
+			/>
+		</Group>
 
 		<Group id="HomeUI">
 			<Group id="BrandSection" translation="[150, 250]">
@@ -82,5 +135,4 @@
 			</Group>
 		</Group>
 	</children>
-
 </component>
